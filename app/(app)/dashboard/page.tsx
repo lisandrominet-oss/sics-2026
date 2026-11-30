@@ -8,22 +8,41 @@ import DashboardControls from "@/components/DashboardControls";
 import SicsList, { type SicRow } from "@/components/SicsList";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { buttonClass } from "@/components/ui/Button";
+import Pagination from "@/components/ui/Pagination";
 import { IconPlusCircle } from "@/components/icons";
 import { numClass } from "@/lib/ui";
 import { CAN_CREATE_SIC, CAN_SEE_AMOUNTS, HISTORY_STATUSES, PROJECT_TALLER, SORT_OPTIONS, effectiveRole } from "@/lib/constants";
 import { hasModule } from "@/lib/modules";
 import { PENDING_STATUSES_BY_ROLE, applyPendingFilter, getPendingSicsCount } from "@/lib/pendingSics";
 
-// Tope de filas del Tablero; si se alcanza, se avisa debajo de la lista.
-const LIST_LIMIT = 100;
+// SIC por página del Tablero: solo se traen esas filas (?pagina=N); el resto queda a un clic.
+const PAGE_SIZE = 20;
 const SORT_COLUMNS = new Set(SORT_OPTIONS.map((o) => o.value));
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: { filter?: string; q?: string; sort?: string; dir?: string; vista?: string; proyecto?: string; item?: string };
-}) {
+type DashboardSearchParams = {
+  filter?: string;
+  q?: string;
+  sort?: string;
+  dir?: string;
+  vista?: string;
+  proyecto?: string;
+  item?: string;
+  pagina?: string;
+};
+
+/** La misma URL del Tablero con otra página (la 1 no lleva parámetro). */
+function pageHref(searchParams: DashboardSearchParams, page: number) {
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (key !== "pagina" && typeof value === "string" && value) sp.set(key, value);
+  }
+  if (page > 1) sp.set("pagina", String(page));
+  const qs = sp.toString();
+  return qs ? `/dashboard?${qs}` : "/dashboard";
+}
+
+export default async function DashboardPage({ searchParams }: { searchParams: DashboardSearchParams }) {
   const profile = await getCurrentProfile();
   if (!profile || !profile.role) redirect("/login");
   const role = effectiveRole(profile)!;
@@ -50,6 +69,9 @@ export default async function DashboardPage({
   const projectFilter =
     searchParams.proyecto === PROJECT_TALLER || UUID_RE.test(searchParams.proyecto ?? "") ? searchParams.proyecto! : "";
   const itemFilter = projectFilter && projectFilter !== PROJECT_TALLER && UUID_RE.test(searchParams.item ?? "") ? searchParams.item! : null;
+  const requestedPage = Number.parseInt(searchParams.pagina ?? "", 10);
+  const page = Number.isFinite(requestedPage) && requestedPage > 1 ? requestedPage : 1;
+  const rangeFrom = (page - 1) * PAGE_SIZE;
 
   const { data: certRows } = canSeeCerts
     ? await supabase.rpc("get_pending_quality_certificates")
@@ -62,12 +84,16 @@ export default async function DashboardPage({
   let query = supabase
     .from("sics")
     .select(
-      `id, code, subject, status, currency, created_at, updated_at, needed_by_date, department, requester_id, on_behalf_of, purchase_type, plant_id, plants(name, prefix), project_id, project_node_id, project:projects(name), requester:profiles!sics_requester_id_fkey(full_name, email)${financeEmbed}${nodeEmbed}`
+      `id, code, subject, status, currency, created_at, updated_at, needed_by_date, department, requester_id, on_behalf_of, purchase_type, plant_id, plants(name, prefix), project_id, project_node_id, project:projects(name), requester:profiles!sics_requester_id_fkey(full_name, email)${financeEmbed}${nodeEmbed}`,
+      // Total de la vista (con todos los filtros) para armar el paginado.
+      { count: "exact" }
     )
     .order(sortColumn === "final_amount" ? "finance(final_amount)" : sortColumn, {
       ascending: sortDir === "asc",
       nullsFirst: false,
-    });
+    })
+    // Desempate fijo: sin él, con valores repetidos (estado, área, fechas vacías) una SIC podría repetirse o faltar entre páginas.
+    .order("id", { ascending: true });
 
   // Con texto en el buscador se mira todo (activas + historial): sirve para detectar pedidos repetidos ya cerrados.
   if (!searchQuery) {
@@ -100,15 +126,17 @@ export default async function DashboardPage({
     }
   }
 
-  const [{ data: sics, error }, { count: totalCount }, pendingCount, { count: closedCount }, { count: historyCount }, { data: projects }] =
+  const [{ data: sics, error, count: viewCount }, { count: totalCount }, pendingCount, { count: closedCount }, { count: historyCount }, { data: projects }] =
     await Promise.all([
-      query.limit(LIST_LIMIT),
+      query.range(rangeFrom, rangeFrom + PAGE_SIZE - 1),
       supabase.from("sics").select("*", { count: "exact", head: true }),
       getPendingSicsCount(supabase, role, profile.id, profile.plant_id ?? null),
       supabase.from("sics").select("*", { count: "exact", head: true }).eq("status", "cerrada"),
       supabase.from("sics").select("*", { count: "exact", head: true }).in("status", HISTORY_STATUSES),
       supabase.from("projects").select("id, name").eq("active", true).order("name"),
     ]);
+  // Página fuera de rango (link viejo o la vista se achicó): PostgREST responde PGRST103; se vuelve a la página 1.
+  if (error?.code === "PGRST103" && page > 1) redirect(pageHref(searchParams, 1));
   const activeCount = Math.max(0, (totalCount ?? 0) - (historyCount ?? 0));
 
   // Links del Tablero: las pestañas conservan búsqueda y orden; las píldoras solo la pestaña (vista).
@@ -226,17 +254,15 @@ export default async function DashboardPage({
         {searchQuery && (
           <p className="border-b border-slate-200 py-2 text-[13px] text-slate-500">Buscando en SIC activas e historial.</p>
         )}
+        {/* key por página: la selección para exportar a Excel se limpia al cambiar de página. */}
         <SicsList
+          key={page}
           sics={(sics ?? []) as unknown as SicRow[]}
           role={role}
           plantId={profile.plant_id ?? null}
           canSeeAllSics={hasModule(profile, "ver-todas-sic")}
         />
-        {(sics?.length ?? 0) >= LIST_LIMIT && (
-          <p className="border-t border-slate-200 py-3 text-sm text-slate-500">
-            Mostrando las primeras {LIST_LIMIT} solicitudes de esta vista. Para encontrar otras, afiná con el buscador o los filtros.
-          </p>
-        )}
+        <Pagination page={page} pageSize={PAGE_SIZE} total={viewCount ?? 0} hrefFor={(p) => pageHref(searchParams, p)} />
       </div>
     </div>
   );

@@ -46,6 +46,8 @@ export default function DashboardControls({
 
   function pushParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
+    // Buscar, ordenar o filtrar cambia la lista: siempre se vuelve a la página 1.
+    params.delete("pagina");
     for (const [key, value] of Object.entries(updates)) {
       if (value === null || value === "") {
         params.delete(key);
