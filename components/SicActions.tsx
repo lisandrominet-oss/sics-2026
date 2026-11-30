@@ -21,6 +21,7 @@ import {
   TERMINAL_STATUSES,
   PROJECT_TALLER,
   sanitizeFileName,
+  formatAmount,
   type SicFileType,
   type SicStatus,
   type UserRole,
@@ -38,6 +39,8 @@ type EditItem = {
   description: string;
   quantity: number;
   receivedQuantity: number;
+  // Unidades que el proveedor no entrega (faltante registrado por Compras): ya no se esperan.
+  cancelledQuantity: number;
   specs: string | null;
   referenceLink: string | null;
   existingFileName: string | null;
@@ -57,8 +60,8 @@ type EditData = {
 };
 
 // Resta de cantidades con decimales sin arrastrar error de coma flotante (0.3 - 0.1 = 0.19999999999999998).
-function remainingQty(it: { quantity: number; receivedQuantity: number }) {
-  return Math.max(Math.round((it.quantity - it.receivedQuantity) * 100) / 100, 0);
+function remainingQty(it: { quantity: number; receivedQuantity: number; cancelledQuantity: number }) {
+  return Math.max(Math.round((it.quantity - it.receivedQuantity - it.cancelledQuantity) * 100) / 100, 0);
 }
 
 function plural(n: number, uno: string, varios: string) {
@@ -78,6 +81,7 @@ export default function SicActions({
   projects,
   purchaseType,
   finalAmount: savedAmount,
+  currency,
   isService,
   currentAccountProviders,
   allProviders,
@@ -95,6 +99,7 @@ export default function SicActions({
   projects: { id: string; name: string }[];
   purchaseType: "normal" | "cuenta_corriente" | "directa";
   finalAmount: number | null;
+  currency: "ARS" | "USD";
   isService: boolean;
   currentAccountProviders: { id: string; name: string }[];
   allProviders: { id: string; name: string }[];
@@ -640,6 +645,18 @@ export default function SicActions({
           </div>
         </ActionCard>
       )}
+      {isCompras && !isService && (status === "aprobada" || status === "orden_emitida") && (
+        <ShortfallCard
+          sicId={sicId}
+          items={editData.items}
+          savedAmount={savedAmount}
+          currency={currency}
+          onDone={(withChild) => {
+            notify.success("Faltante registrado", withChild ? "Lo que falta quedó en una SIC nueva, lista para cotizar." : undefined);
+            router.refresh();
+          }}
+        />
+      )}
       {canCancel && <CancelSicCard sicId={sicId} onDone={() => { notify.success("SIC anulada"); router.refresh(); }} />}
     </div>
   );
@@ -708,6 +725,174 @@ function CancelSicCard({ sicId, onDone }: { sicId: string; onDone: () => void })
   );
 }
 
+// Faltante del proveedor: lo aprobado no llega completo (el proveedor solo tenía una parte).
+// Compras indica qué no se entrega, baja el monto y, si quiere, pide lo que falta en una SIC nueva.
+function ShortfallCard({
+  sicId,
+  items,
+  savedAmount,
+  currency,
+  onDone,
+}: {
+  sicId: string;
+  items: EditItem[];
+  savedAmount: number | null;
+  currency: "ARS" | "USD";
+  onDone: (withChild: boolean) => void;
+}) {
+  const confirm = useConfirm();
+  const [open, setOpen] = useState(false);
+  const [missing, setMissing] = useState<Record<string, string>>({});
+  const [amount, setAmount] = useState("");
+  const [createChild, setCreateChild] = useState(true);
+  const [note, setNote] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const rows = items
+    .map((it) => ({ item_id: it.id, missing_quantity: Number(missing[it.id] || 0) }))
+    .filter((r) => r.missing_quantity > 0);
+  const overPending = items.some((it) => Number(missing[it.id] || 0) > remainingQty(it));
+  const amountNum = Number(amount);
+  const needsAmount = savedAmount !== null;
+  const amountOk = !needsAmount || (amount !== "" && amountNum > 0 && amountNum <= savedAmount);
+  const canSubmit = rows.length > 0 && !overPending && amountOk;
+
+  function reset() {
+    setOpen(false);
+    setMissing({});
+    setAmount("");
+    setCreateChild(true);
+    setNote("");
+  }
+
+  async function handleSubmit() {
+    if (!canSubmit) return;
+    const total = rows.reduce((acc, r) => acc + r.missing_quantity, 0);
+    if (
+      !(await confirm({
+        title: "¿Registrar el faltante?",
+        description:
+          `${plural(total, "unidad deja", "unidades dejan")} de esperarse. ` +
+          (needsAmount ? `El monto final pasa a ${formatAmount(amountNum, currency)}. ` : "") +
+          (createChild ? "Se crea una SIC nueva con lo que falta. " : "") +
+          "Si ya no queda nada por llegar, la SIC pasa a Recibida.",
+        confirmLabel: "Registrar faltante",
+      }))
+    )
+      return;
+    setLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("register_shortfall", {
+      p_sic_id: sicId,
+      p_items: rows,
+      ...(needsAmount ? { p_new_amount: amountNum } : {}),
+      p_create_child: createChild,
+      p_note: note.trim() || undefined,
+    });
+    setLoading(false);
+    if (error) {
+      notify.error("No se pudo completar la acción", error.message);
+      return;
+    }
+    reset();
+    onDone(createChild);
+  }
+
+  if (!open) {
+    return (
+      <div className="rounded-xl border border-slate-200 p-4">
+        <Button variant="link" onClick={() => setOpen(true)}>
+          El proveedor no entrega todo
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <ActionCard
+      title="Faltante del proveedor"
+      info="Para cuando el proveedor solo tiene una parte de lo aprobado. La cantidad pedida y el monto aprobado quedan guardados en la SIC."
+    >
+      <p className={eyebrowClass}>Cantidad que no se entrega, por artículo</p>
+      <div className="mt-2 space-y-2">
+        {items.map((it) => {
+          const remaining = remainingQty(it);
+          const over = Number(missing[it.id] || 0) > remaining;
+          return (
+            <div key={it.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2">
+              <div className="min-w-0 text-sm text-slate-700 [overflow-wrap:anywhere]">
+                {it.description}
+                <span className={`ml-2 text-xs ${over ? "font-medium text-red-600" : "text-slate-400"}`}>
+                  ({remaining} pendientes)
+                </span>
+              </div>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0"
+                max={remaining}
+                value={missing[it.id] ?? ""}
+                onChange={(e) => setMissing({ ...missing, [it.id]: e.target.value })}
+                disabled={remaining <= 0}
+                placeholder="0"
+                aria-label={`No se entregan de ${it.description}`}
+                className="min-h-11 w-28 shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-50 sm:min-h-9"
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {needsAmount && (
+        <>
+          <label className="mt-4 block text-sm font-medium text-slate-700">Nuevo monto final</label>
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            max={savedAmount ?? undefined}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className={inputClass}
+          />
+          <p className={`mt-1 text-xs ${amount !== "" && !amountOk ? "text-red-600" : "text-slate-500"}`}>
+            Hoy: {formatAmount(savedAmount, currency)}. Tiene que ser igual o menor.
+          </p>
+        </>
+      )}
+
+      <label className="mt-4 flex items-start gap-2 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          checked={createChild}
+          onChange={(e) => setCreateChild(e.target.checked)}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+        />
+        <span>Pedir lo que falta en una SIC nueva (arranca en Compras para cotizar)</span>
+      </label>
+
+      <textarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="Comentario (opcional). No escribas montos ni proveedores: el recorrido lo ve el taller."
+        rows={2}
+        className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+      />
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Btn onClick={handleSubmit} loading={loading} disabled={!canSubmit}>
+          Registrar faltante
+        </Btn>
+        <Button variant="secondary" onClick={reset} disabled={loading}>
+          Cancelar
+        </Button>
+      </div>
+    </ActionCard>
+  );
+}
+
 function RecepcionEditor({
   sicId,
   items,
@@ -764,7 +949,7 @@ function RecepcionEditor({
       info={
         isService
           ? "El servicio se da por recibido completo: no hace falta cargar cantidades."
-          : "Si llega menos de lo pedido, cargá solo lo que llegó: la SIC queda abierta hasta recibir el resto."
+          : "Si llega menos de lo pedido, cargá solo lo que llegó: la SIC queda abierta hasta recibir el resto. Si el resto no va a llegar, Compras lo registra en «El proveedor no entrega todo»."
       }
     >
       <MultiFileRow
@@ -796,7 +981,7 @@ function RecepcionEditor({
               <div className="min-w-0 text-sm text-slate-700 [overflow-wrap:anywhere]">
                 {it.description}
                 <span className="ml-2 text-xs text-slate-400">
-                  ({it.receivedQuantity}/{it.quantity} recibido)
+                  ({it.receivedQuantity}/{it.quantity} recibido{it.cancelledQuantity > 0 ? ` · ${it.cancelledQuantity} no se entregan` : ""})
                 </span>
               </div>
               <input

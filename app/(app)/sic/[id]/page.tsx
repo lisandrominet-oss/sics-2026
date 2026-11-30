@@ -78,9 +78,11 @@ export default async function SicDetailPage({
       : Promise.resolve({ data: null }),
     // El monto vive en sic_finance: la base solo lo entrega a Compras, Gerencia, admin, el jefe del área y,
     // mientras valida técnicamente, al solicitante. Para el resto llega null.
-    supabase.from("sic_finance").select("final_amount").eq("sic_id", params.id).maybeSingle(),
+    supabase.from("sic_finance").select("final_amount, approved_amount").eq("sic_id", params.id).maybeSingle(),
   ]);
   const finalAmount = finance?.final_amount ?? null;
+  // Monto aprobado original: solo existe si Compras registró un faltante del proveedor y bajó el total.
+  const approvedAmount = finance?.approved_amount ?? null;
 
   const filesWithUrls = await Promise.all(
     (files ?? []).map(async (f) => {
@@ -171,6 +173,7 @@ export default async function SicDetailPage({
     fechaNecesaria: sic.needed_by_date ? formatSqlDate(sic.needed_by_date) : "-",
     articulo: it.description,
     cantidad: it.quantity,
+    noEntregado: it.cancelled_quantity,
     especificaciones: it.specs ?? "",
   }));
 
@@ -215,12 +218,12 @@ export default async function SicDetailPage({
               <Link href={`/sic/${parentSic.id}`} className="font-semibold underline">
                 {parentSic.code}
               </Link>
-              : estos artículos fueron observados en la revisión y se corrigen acá.
+              {sic.status === "en_observacion" ? ": estos artículos fueron observados en la revisión y se corrigen acá." : "."}
             </p>
           )}
           {(children ?? []).length > 0 && (
             <p>
-              Artículos observados que pasaron a una SIC nueva:{" "}
+              Artículos que pasaron a una SIC nueva:{" "}
               {(children ?? []).map((c, i) => (
                 <span key={c.id}>
                   {i > 0 && ", "}
@@ -272,6 +275,7 @@ export default async function SicDetailPage({
                 description: it.description,
                 quantity: it.quantity,
                 receivedQuantity: it.received_quantity,
+                cancelledQuantity: it.cancelled_quantity,
                 specs: it.specs,
                 referenceLink: it.reference_link,
                 existingFileName:
@@ -295,6 +299,7 @@ export default async function SicDetailPage({
             projects={projects ?? []}
             purchaseType={sic.purchase_type as "normal" | "cuenta_corriente" | "directa"}
             finalAmount={finalAmount}
+            currency={sic.currency}
             isService={sic.is_service}
             currentAccountProviders={activeProviders.filter((p) => p.has_current_account)}
             allProviders={activeProviders}
@@ -309,6 +314,11 @@ export default async function SicDetailPage({
                 <p className={`${numClass} mt-0.5 text-2xl font-medium tracking-tight text-slate-900`}>
                   {formatAmount(finalAmount, sic.currency)}
                 </p>
+                {approvedAmount !== null && approvedAmount !== finalAmount && !isCurrentAccount && (
+                  <p className={`${numClass} mt-0.5 text-xs text-slate-500`}>
+                    Aprobado {formatAmount(approvedAmount, sic.currency)}
+                  </p>
+                )}
               </div>
             )}
             {sic.is_service && (
@@ -419,6 +429,11 @@ export default async function SicDetailPage({
                       {!rejected && item.received_quantity > 0 && (
                         <span className="mt-0.5 block text-xs font-normal text-slate-400">
                           {item.received_quantity}/{item.quantity} recibido
+                        </span>
+                      )}
+                      {!rejected && item.cancelled_quantity > 0 && (
+                        <span className="mt-0.5 block text-xs font-normal text-amber-700">
+                          {item.cancelled_quantity} no se entregan
                         </span>
                       )}
                     </p>
