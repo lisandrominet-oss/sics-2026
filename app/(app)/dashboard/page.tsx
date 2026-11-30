@@ -16,7 +16,7 @@ import { hasModule } from "@/lib/modules";
 import { PENDING_STATUSES_BY_ROLE, applyPendingFilter, getPendingSicsCount } from "@/lib/pendingSics";
 
 // SIC por página del Tablero: solo se traen esas filas (?pagina=N); el resto queda a un clic.
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const SORT_COLUMNS = new Set(SORT_OPTIONS.map((o) => o.value));
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
