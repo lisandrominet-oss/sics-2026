@@ -1,10 +1,27 @@
 "use client";
 
-import { inputClass, eyebrowClass } from "@/lib/ui";
+import { inputClass, eyebrowClass, numClass } from "@/lib/ui";
+import { cn } from "@/lib/cn";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import InfoTip from "@/components/ui/InfoTip";
-import { IconCheck } from "@/components/icons";
+import Modal from "@/components/ui/Modal";
+import Menu, { type MenuItem } from "@/components/ui/Menu";
+import Avance from "@/components/ui/Avance";
+import StatusBadge from "@/components/StatusBadge";
+import {
+  IconBan,
+  IconCheck,
+  IconClip,
+  IconEye,
+  IconFileText,
+  IconPackage,
+  IconPencil,
+  IconReceipt,
+  IconTruck,
+  IconUpload,
+  IconX,
+} from "@/components/icons";
 import { useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -12,7 +29,6 @@ import { notify } from "@/lib/notify";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import ObraItemPicker from "@/components/obras/ObraItemPicker";
 import ItemsEditor, { EMPTY_ITEM, type ItemDraft } from "@/components/ItemsEditor";
-import EmptyState from "@/components/ui/EmptyState";
 import { DropOverlay } from "@/components/ui/FileDropzone";
 import { useFileDrop } from "@/lib/useFileDrop";
 import {
@@ -74,6 +90,7 @@ export default function SicActions({
   role,
   isRequester,
   isAreaBoss,
+  needsMyApproval,
   editing,
   catalog,
   existingFiles,
@@ -91,6 +108,8 @@ export default function SicActions({
   role: UserRole;
   isRequester: boolean;
   isAreaBoss: boolean;
+  // "Te toca": la decisión de esta etapa es del usuario (se calcula en la página).
+  needsMyApproval: boolean;
   // Formulario de edición abierto (?editar=1): solo antes de que Compras la acepte.
   editing: boolean;
   catalog: string[];
@@ -108,6 +127,11 @@ export default function SicActions({
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
+  const [noteError, setNoteError] = useState(false);
+  const [closeTried, setCloseTried] = useState(false);
+  const [dialog, setDialog] = useState<null | "faltante" | "anular">(null);
+  const confirm = useConfirm();
+  const confirming = useRef(false);
   const [finalAmount, setFinalAmount] = useState("");
   const [poNumber, setPoNumber] = useState("");
   const [poIsService, setPoIsService] = useState(false);
@@ -115,8 +139,6 @@ export default function SicActions({
   const [directAmount, setDirectAmount] = useState("");
   const [directProviderId, setDirectProviderId] = useState("");
   const [ccAmount, setCcAmount] = useState(savedAmount !== null ? String(savedAmount) : "");
-  const comparacionInput = useRef<HTMLInputElement>(null);
-  const ordenInput = useRef<HTMLInputElement>(null);
 
   const findFile = (type: SicFileType) => existingFiles.find((f) => f.file_type === type);
   const hasFactura = !!findFile("factura");
@@ -182,17 +204,28 @@ export default function SicActions({
   }
 
   const supabase = createClient();
+  // Comentario de los paneles. Compras ve un ojo: lo que escribe lo lee el taller en el historial.
   const NoteBox = (
-    <>
-      <textarea
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder={isCompras ? "Comentario (opcional). No escribas montos ni proveedores: el recorrido lo ve el taller." : "Comentario (opcional)"}
-        rows={2}
-        className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-      />
-    </>
+    <CommentField
+      value={note}
+      onChange={(v) => {
+        setNote(v);
+        setNoteError(false);
+      }}
+      showAudience={isCompras}
+      error={noteError ? "Escribí el motivo" : undefined}
+      className="mt-2"
+    />
   );
+  // Acciones que exigen comentario (pedir corrección, rechazar): el error aparece recién al intentar.
+  function withNote(action: () => void) {
+    if (!note.trim()) {
+      setNoteError(true);
+      return;
+    }
+    setNoteError(false);
+    action();
+  }
 
   // Compras/admin anulan en cualquier estado no terminal; quien emitió la SIC, solo antes de que Compras la acepte.
   const canCancel =
@@ -205,19 +238,19 @@ export default function SicActions({
   const canValidateTechnically = role === "admin" || isRequester || isAreaBoss;
   const itemsRequiringCert = editData.items.filter((it) => it.requiresQualityCert);
   const canManageCerts = ["compras", "admin"].includes(role) && itemsRequiringCert.length > 0;
+  const canRegisterShortfall = isCompras && !isService && (status === "aprobada" || status === "orden_emitida");
 
   const CurrentAccountBlock = (
     <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
       <p className={eyebrowClass}>Cuenta corriente</p>
       {currentAccountProviders.length === 0 ? (
-        <p className="mt-2 text-xs text-amber-600">
-          Ningún proveedor tiene cuenta corriente habilitada. Marcalo desde Proveedores → Editar datos.
-        </p>
+        <p className="mt-2 text-xs text-slate-500">Ningún proveedor con cuenta corriente.</p>
       ) : (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <select
             value={ccProviderId}
             onChange={(e) => setCcProviderId(e.target.value)}
+            aria-label="Proveedor con cuenta corriente"
             className="max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-2 text-sm"
           >
             <option value="">Proveedor…</option>
@@ -256,15 +289,17 @@ export default function SicActions({
           min="0"
           value={directAmount}
           onChange={(e) => setDirectAmount(e.target.value)}
-          placeholder="Monto en ARS (obligatorio)"
-          className="w-56 max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-2 text-sm"
+          placeholder="Monto ARS *"
+          aria-label="Monto de la compra directa en ARS"
+          className="w-40 max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-2 text-sm"
         />
         <select
           value={directProviderId}
           onChange={(e) => setDirectProviderId(e.target.value)}
+          aria-label="Proveedor de la compra directa"
           className="max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-2 text-sm"
         >
-          <option value="">Proveedor (opcional)</option>
+          <option value="">Proveedor</option>
           {allProviders.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -293,14 +328,8 @@ export default function SicActions({
   function renderStatusPanel(): React.ReactNode {
   if (status === "enviada" && ["compras", "admin"].includes(role)) {
     return (
-      <ActionCard title="Revisión de Compras">
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Comentario — obligatorio si pedís corrección"
-          rows={2}
-          className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
+      <ActionCard title="Revisión" icon={<IconCheck className="h-4 w-4" />}>
+        {NoteBox}
         <div className="mt-3 flex flex-wrap gap-2">
           <Btn
             onClick={() => run(() => supabase.rpc("compras_review_sic", { p_sic_id: sicId, p_decision: "aceptar", p_note: note || null }))}
@@ -310,8 +339,8 @@ export default function SicActions({
           </Btn>
           <Btn
             variant="warning"
-            onClick={() => run(() => supabase.rpc("compras_review_sic", { p_sic_id: sicId, p_decision: "observar", p_note: note || null }))}
-            loading={loading} disabled={note.trim().length === 0}
+            onClick={() => withNote(() => run(() => supabase.rpc("compras_review_sic", { p_sic_id: sicId, p_decision: "observar", p_note: note })))}
+            loading={loading}
           >
             Pedir corrección
           </Btn>
@@ -334,14 +363,8 @@ export default function SicActions({
 
   if (status === "pendiente_aprobacion_jefe" && canApproveAsBoss) {
     return (
-      <ActionCard title="Aprobación del jefe de área">
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Comentario — obligatorio si pedís corrección o rechazás"
-          rows={2}
-          className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
+      <ActionCard title="Aprobación" icon={<IconCheck className="h-4 w-4" />}>
+        {NoteBox}
         <div className="mt-3 flex flex-wrap gap-2">
           <Btn
             onClick={() => run(() => supabase.rpc("jefe_review_sic", { p_sic_id: sicId, p_decision: "aceptar", p_note: note || null }))}
@@ -351,32 +374,37 @@ export default function SicActions({
           </Btn>
           <Btn
             variant="warning"
-            onClick={() => run(() => supabase.rpc("jefe_review_sic", { p_sic_id: sicId, p_decision: "observar", p_note: note || null }))}
-            loading={loading} disabled={note.trim().length === 0}
+            onClick={() => withNote(() => run(() => supabase.rpc("jefe_review_sic", { p_sic_id: sicId, p_decision: "observar", p_note: note })))}
+            loading={loading}
           >
             Pedir corrección
           </Btn>
           <Btn
             variant="danger"
-            onClick={() => run(() => supabase.rpc("jefe_review_sic", { p_sic_id: sicId, p_decision: "rechazar", p_note: note || null }))}
-            loading={loading} disabled={note.trim().length === 0}
+            onClick={() =>
+              withNote(async () => {
+                // Rechazar es definitivo: se confirma en vez de avisarlo con un texto fijo.
+                if (confirming.current) return;
+                confirming.current = true;
+                const ok = await confirm({
+                  title: "¿Rechazar la SIC?",
+                  description: "No se puede deshacer.",
+                  confirmLabel: "Rechazar",
+                  destructive: true,
+                });
+                confirming.current = false;
+                if (ok) run(() => supabase.rpc("jefe_review_sic", { p_sic_id: sicId, p_decision: "rechazar", p_note: note }));
+              })
+            }
+            loading={loading}
           >
             Rechazar
           </Btn>
         </div>
-        <p className="mt-2 text-xs text-slate-400">
-          Rechazar es definitivo.
-        </p>
         {editData.items.length > 1 && (
           <ItemReviewPanel items={editData.items} sicId={sicId} stage="jefe" onDone={() => { notify.success("Revisión por ítem registrada"); router.refresh(); }} />
         )}
       </ActionCard>
-    );
-  }
-
-  if (status === "pendiente_aprobacion_jefe" && isRequester) {
-    return (
-      <ActionCard title="En revisión del jefe de área" />
     );
   }
 
@@ -386,26 +414,28 @@ export default function SicActions({
 
   if (status === "cotizando" && ["compras", "admin"].includes(role)) {
     return (
-      <ActionCard title="Cotización y comparación de proveedores">
-        <div className="space-y-2 text-sm">
+      <ActionCard title="Cotización" icon={<IconFileText className="h-4 w-4" />}>
+        <div className="space-y-1.5">
           <MultiFileRow
             disabled={loading}
-            label="Cotizaciones (opcional)"
+            label="Cotizaciones"
             files={existingFiles.filter((f) => f.file_type === "cotizacion")}
             onUpload={(fs) => run(() => uploadFiles(fs, "cotizacion"))}
             onDelete={(f) => run(() => deleteFile(f))}
           />
           <FileRow
             disabled={loading}
-            label="Comparación de precios (opcional)"
-            inputRef={comparacionInput}
+            label="Comparación"
             file={findFile("comparacion")}
             onUpload={(f) => run(() => uploadFile(f, "comparacion").then(() => ({ error: null })))}
             onDelete={(f) => run(() => deleteFile(f))}
           />
         </div>
-        <label className="mt-4 block text-sm font-medium text-slate-700">Monto final elegido</label>
+        <label className="mt-4 block text-[13px] text-slate-500" htmlFor="sic-monto-final">
+          Monto final <span className="text-red-600">*</span>
+        </label>
         <input
+          id="sic-monto-final"
           type="number"
           step="0.01"
           value={finalAmount}
@@ -437,7 +467,7 @@ export default function SicActions({
 
   if (status === "pendiente_validacion_tecnica" && canValidateTechnically) {
     return (
-      <ActionCard title="Validación técnica">
+      <ActionCard title="Validación técnica" icon={<IconCheck className="h-4 w-4" />}>
         {NoteBox}
         <div className="mt-3 flex flex-wrap gap-2">
           <Btn onClick={() => run(() => supabase.rpc("technical_review", { p_sic_id: sicId, p_aprobar: true, p_note: note || null }))} loading={loading}>
@@ -453,7 +483,7 @@ export default function SicActions({
 
   if (status === "pendiente_aprobacion_gerencia" && ["gerencia", "admin"].includes(role)) {
     return (
-      <ActionCard title="Aprobación de Gerencia">
+      <ActionCard title="Aprobación" icon={<IconCheck className="h-4 w-4" />}>
         {NoteBox}
         <div className="mt-3 flex flex-wrap gap-2">
           <Btn onClick={() => run(() => supabase.rpc("gerencia_decision", { p_sic_id: sicId, p_aprobar: true, p_note: note || null }))} loading={loading}>
@@ -469,19 +499,19 @@ export default function SicActions({
 
   if (status === "aprobada" && ["compras", "admin"].includes(role)) {
     return (
-      <ActionCard title="Emitir orden de compra">
+      <ActionCard title="Orden de compra" icon={<IconReceipt className="h-4 w-4" />}>
         <FileRow
           disabled={loading}
-          label="Orden de compra (opcional)"
-          inputRef={ordenInput}
+          label="Archivo"
           file={findFile("orden_compra")}
           onUpload={(f) => run(() => uploadFile(f, "orden_compra").then(() => ({ error: null })))}
           onDelete={(f) => run(() => deleteFile(f))}
         />
-        <label className="mt-3 block text-sm font-medium text-slate-700">Número de orden (opcional)</label>
         <input
           value={poNumber}
           onChange={(e) => setPoNumber(e.target.value)}
+          placeholder="N° de orden"
+          aria-label="Número de orden de compra"
           className={inputClass}
         />
         <div className="mt-3 flex items-center gap-2">
@@ -494,7 +524,7 @@ export default function SicActions({
             />
             <span>Es un servicio</span>
           </label>
-          <InfoTip>No pasa por Pañol: la recepción la registra Compras con el remito o la conformidad.</InfoTip>
+          <InfoTip>No pasa por Pañol: lo recibe Compras.</InfoTip>
         </div>
         {NoteBox}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -531,9 +561,11 @@ export default function SicActions({
   if (status === "orden_emitida" && (role === "compras" || role === "admin" || (role === "panol" && !isService))) {
     return (
       <RecepcionEditor
+        key={editData.items.map((it) => remainingQty(it)).join(",")}
         sicId={sicId}
         items={editData.items}
         isService={isService}
+        showAudience={isCompras}
         remitoFiles={existingFiles.filter((f) => f.file_type === "remito")}
         onUploadRemito={(fs) => run(() => uploadFiles(fs, "remito"))}
         filesDisabled={loading}
@@ -546,27 +578,38 @@ export default function SicActions({
   }
 
   if (status === "recibida" && ["compras", "admin"].includes(role)) {
+    const closeBlocker = isCurrentAccount
+      ? savedAmount === null
+        ? "Falta cargar el monto"
+        : null
+      : !hasFactura
+        ? "Falta la factura"
+        : null;
     return (
-      <ActionCard title="Cierre de la SIC">
+      <ActionCard title="Cierre" icon={<IconReceipt className="h-4 w-4" />}>
         <MultiFileRow
           disabled={loading}
-          label={isCurrentAccount ? "Facturas (opcional: en cuenta corriente llega mensual)" : "Facturas (obligatoria al menos una)"}
+          label="Factura"
+          required={!isCurrentAccount}
           files={existingFiles.filter((f) => f.file_type === "factura")}
           onUpload={(fs) => run(() => uploadFiles(fs, "factura"))}
           onDelete={(f) => run(() => deleteFile(f))}
+          error={closeTried && !isCurrentAccount && !hasFactura ? "Falta la factura" : undefined}
         />
         {NoteBox}
         <div className="mt-3">
           <Btn
-            onClick={() => run(() => supabase.rpc("close_sic", { p_sic_id: sicId, p_note: note || null }))}
-            loading={loading} disabled={(isCurrentAccount ? savedAmount === null : !hasFactura)}
+            onClick={() => {
+              setCloseTried(true);
+              if (closeBlocker) return;
+              run(() => supabase.rpc("close_sic", { p_sic_id: sicId, p_note: note || null }));
+            }}
+            loading={loading}
           >
             Cerrar SIC
           </Btn>
         </div>
-        {isCurrentAccount
-          ? savedAmount === null && <p className="mt-2 text-xs text-amber-600">Cargá el monto de la compra antes de cerrar la SIC.</p>
-          : !hasFactura && <p className="mt-2 text-xs text-amber-600">Subí la factura antes de cerrar la SIC.</p>}
+        {closeTried && isCurrentAccount && savedAmount === null && <p className="mt-2 text-xs text-red-600">{closeBlocker}</p>}
       </ActionCard>
     );
   }
@@ -592,194 +635,235 @@ export default function SicActions({
     );
   }
 
+  // Acciones secundarias en el menú "⋯": no compiten con la acción de la etapa.
+  const menuItems: MenuItem[] = [
+    ...(canRegisterShortfall
+      ? [{ label: "Registrar faltante", icon: <IconPackage className="h-4 w-4" />, onSelect: () => setDialog("faltante") }]
+      : []),
+    ...(canEditBeforeCompras
+      ? [{ label: "Editar solicitud", icon: <IconPencil />, onSelect: () => router.push(`${pathname}?editar=1`) }]
+      : []),
+    ...(canCancel
+      ? [
+          ...(canRegisterShortfall || canEditBeforeCompras ? [{ type: "separator" as const }] : []),
+          { label: "Anular SIC", icon: <IconBan />, danger: true, onSelect: () => setDialog("anular") },
+        ]
+      : []),
+  ];
+
+  const panel = renderStatusPanel();
+  // El formulario de corrección trae su propio recuadro: va debajo de la tarjeta de estado, no adentro.
+  const panelIsEditor = status === "en_observacion" && (role === "admin" || isRequester);
+
   return (
     <div className="space-y-4">
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <StatusBadge status={status} />
+            {needsMyApproval && (
+              <span className="inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-xs font-medium text-on-brand">Te toca</span>
+            )}
+          </div>
+          {menuItems.length > 0 && <Menu items={menuItems} />}
+        </div>
+        {panel && !panelIsEditor && <div className="mt-4 border-t border-slate-100 pt-4">{panel}</div>}
+      </Card>
+      {panelIsEditor && panel}
       {isCurrentAccount && isCompras && ["orden_emitida", "recibida"].includes(status) && (
-        <ActionCard title="Monto de la compra, sin IVA (cuenta corriente)">
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={ccAmount}
-              onChange={(e) => setCcAmount(e.target.value)}
-              placeholder="Monto en ARS"
-              className="w-48 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <Btn
-              onClick={() =>
-                run(() =>
-                  supabase.rpc("set_sic_current_account_amount", { p_sic_id: sicId, p_amount: Number(ccAmount), p_note: null })
-                )
-              }
-              loading={loading} disabled={ccAmount === ""}
-            >
-              {savedAmount === null ? "Guardar monto" : "Actualizar monto"}
-            </Btn>
-          </div>
-        </ActionCard>
-      )}
-      {renderStatusPanel()}
-      {canManageCerts && (
-        <ActionCard title="Certificados de calidad">
-          <div className="space-y-2">
-            {itemsRequiringCert.map((item) => (
-              <MultiFileRow
-                disabled={loading}
-                key={item.id}
-                label={item.description}
-                files={item.certFiles}
-                onUpload={(fs) => run(() => uploadFiles(fs, "certificado_calidad", item.id))}
-                onDelete={(f) => run(() => deleteFile(f))}
+        <Card>
+          <ActionCard title="Monto sin IVA" icon={<IconReceipt className="h-4 w-4" />}>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={ccAmount}
+                onChange={(e) => setCcAmount(e.target.value)}
+                placeholder="Monto ARS"
+                aria-label="Monto de la compra sin IVA, en ARS"
+                className="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
-            ))}
-          </div>
-        </ActionCard>
+              <Btn
+                onClick={() =>
+                  run(() =>
+                    supabase.rpc("set_sic_current_account_amount", { p_sic_id: sicId, p_amount: Number(ccAmount), p_note: null })
+                  )
+                }
+                loading={loading} disabled={ccAmount === ""}
+              >
+                {savedAmount === null ? "Guardar" : "Actualizar"}
+              </Btn>
+            </div>
+          </ActionCard>
+        </Card>
       )}
-      {canEditBeforeCompras && (
-        <ActionCard title="Editar solicitud">
-          <div>
-            <Button variant="secondary" onClick={() => router.push(`${pathname}?editar=1`)}>
-              Editar solicitud
-            </Button>
-          </div>
-        </ActionCard>
+      {canManageCerts && (
+        <Card>
+          <ActionCard title="Certificados de calidad" icon={<IconFileText className="h-4 w-4" />}>
+            <div className="space-y-1.5">
+              {itemsRequiringCert.map((item) => (
+                <MultiFileRow
+                  disabled={loading}
+                  key={item.id}
+                  label={item.description}
+                  files={item.certFiles}
+                  onUpload={(fs) => run(() => uploadFiles(fs, "certificado_calidad", item.id))}
+                  onDelete={(f) => run(() => deleteFile(f))}
+                />
+              ))}
+            </div>
+          </ActionCard>
+        </Card>
       )}
-      {isCompras && !isService && (status === "aprobada" || status === "orden_emitida") && (
-        <ShortfallCard
+      {canRegisterShortfall && (
+        <ShortfallModal
+          open={dialog === "faltante"}
+          onClose={() => setDialog(null)}
           sicId={sicId}
           items={editData.items}
           savedAmount={savedAmount}
           currency={currency}
           onDone={(withChild) => {
-            notify.success("Faltante registrado", withChild ? "Lo que falta quedó en una SIC nueva, lista para cotizar." : undefined);
+            setDialog(null);
+            notify.success("Faltante registrado", withChild ? "Lo que falta quedó en una SIC nueva." : undefined);
             router.refresh();
           }}
         />
       )}
-      {canCancel && <CancelSicCard sicId={sicId} onDone={() => { notify.success("SIC anulada"); router.refresh(); }} />}
+      {canCancel && (
+        <CancelSicModal
+          open={dialog === "anular"}
+          onClose={() => setDialog(null)}
+          sicId={sicId}
+          onDone={() => {
+            setDialog(null);
+            notify.success("SIC anulada");
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function CancelSicCard({ sicId, onDone }: { sicId: string; onDone: () => void }) {
-  const confirm = useConfirm();
-  const [open, setOpen] = useState(false);
+function CancelSicModal({ open, onClose, sicId, onDone }: { open: boolean; onClose: () => void; sicId: string; onDone: () => void }) {
   const [reason, setReason] = useState("");
+  const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleCancel() {
-    if (!reason.trim()) return;
-    if (
-      !(await confirm({
-        title: "¿Anular esta SIC?",
-        description: "Esta acción no se puede deshacer.",
-        confirmLabel: "Anular SIC",
-        destructive: true,
-      }))
-    )
-      return;
-    setLoading(true);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("cancel_sic", { p_sic_id: sicId, p_note: reason.trim() });
-    setLoading(false);
-    if (error) {
-      notify.error("No se pudo completar la acción", error.message);
+    if (!reason.trim()) {
+      setError(true);
       return;
     }
+    setLoading(true);
+    const supabase = createClient();
+    const { error: rpcError } = await supabase.rpc("cancel_sic", { p_sic_id: sicId, p_note: reason.trim() });
+    setLoading(false);
+    if (rpcError) {
+      notify.error("No se pudo completar la acción", rpcError.message);
+      return;
+    }
+    setReason("");
     onDone();
   }
 
-  if (!open) {
-    return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-        <Button variant="link-danger" onClick={() => setOpen(true)}>
-          Anular esta SIC
-        </Button>
-      </div>
-    );
+  function close() {
+    if (loading) return;
+    setReason("");
+    setError(false);
+    onClose();
   }
 
   return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-      <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold text-red-800">Anular SIC</h2>
-        <InfoTip>Queda registrada en el historial, no se elimina.</InfoTip>
-      </div>
+    <Modal open={open} onClose={close} title="Anular SIC">
       <textarea
         value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        placeholder="Describe la razón"
-        rows={2}
-        className="mt-3 w-full rounded-lg border border-red-300 px-3 py-2 text-sm"
+        onChange={(e) => {
+          setReason(e.target.value);
+          setError(false);
+        }}
+        placeholder="Motivo *"
+        aria-label="Motivo de la anulación"
+        rows={3}
+        className={cn("mt-4 w-full rounded-lg border px-3 py-2 text-sm", error ? "border-red-400" : "border-slate-300")}
       />
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="danger" onClick={handleCancel} loading={loading} disabled={!reason.trim()}>
-          {loading ? "Anulando…" : "Confirmar anulación"}
+      {error && <p className="mt-1 text-xs text-red-600">Falta el motivo</p>}
+      <div className="mt-6 flex justify-end gap-2">
+        <Button variant="ghost" onClick={close} disabled={loading}>
+          Volver
         </Button>
-        <Button variant="secondary" onClick={() => setOpen(false)}>
-          Cancelar
+        <Button variant="danger" onClick={handleCancel} loading={loading}>
+          Anular SIC
         </Button>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 // Faltante del proveedor: lo aprobado no llega completo (el proveedor solo tenía una parte).
 // Compras indica qué no se entrega, baja el monto y, si quiere, pide lo que falta en una SIC nueva.
-function ShortfallCard({
+function ShortfallModal({
+  open,
+  onClose,
   sicId,
   items,
   savedAmount,
   currency,
   onDone,
 }: {
+  open: boolean;
+  onClose: () => void;
   sicId: string;
   items: EditItem[];
   savedAmount: number | null;
   currency: "ARS" | "USD";
   onDone: (withChild: boolean) => void;
 }) {
-  const confirm = useConfirm();
-  const [open, setOpen] = useState(false);
   const [missing, setMissing] = useState<Record<string, string>>({});
   const [amount, setAmount] = useState("");
   const [createChild, setCreateChild] = useState(true);
   const [note, setNote] = useState("");
+  const [tried, setTried] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const rows = items
+  // Solo los artículos que todavía esperan algo: lo ya recibido no puede faltar.
+  const pending = items.filter((it) => remainingQty(it) > 0);
+  const rows = pending
     .map((it) => ({ item_id: it.id, missing_quantity: Number(missing[it.id] || 0) }))
     .filter((r) => r.missing_quantity > 0);
-  const overPending = items.some((it) => Number(missing[it.id] || 0) > remainingQty(it));
+  const overPending = pending.some((it) => Number(missing[it.id] || 0) > remainingQty(it));
   const amountNum = Number(amount);
   const needsAmount = savedAmount !== null;
   const amountOk = !needsAmount || (amount !== "" && amountNum > 0 && amountNum <= savedAmount);
-  const canSubmit = rows.length > 0 && !overPending && amountOk;
+  const total = rows.reduce((acc, r) => acc + r.missing_quantity, 0);
+
+  const qtyError = overPending ? "Hay más de lo pendiente" : tried && rows.length === 0 ? "Cargá cuánto no llega" : undefined;
+  const amountError =
+    needsAmount && (tried || amount !== "") && !amountOk
+      ? amount === "" || amountNum <= 0
+        ? "Falta el monto"
+        : `No puede superar ${formatAmount(savedAmount, currency)}`
+      : undefined;
 
   function reset() {
-    setOpen(false);
     setMissing({});
     setAmount("");
     setCreateChild(true);
     setNote("");
+    setTried(false);
+  }
+  // Cerrar sin registrar descarta lo cargado: al reabrir arranca limpio. Mientras guarda no se cierra.
+  function close() {
+    if (loading) return;
+    reset();
+    onClose();
   }
 
   async function handleSubmit() {
-    if (!canSubmit) return;
-    const total = rows.reduce((acc, r) => acc + r.missing_quantity, 0);
-    if (
-      !(await confirm({
-        title: "¿Registrar el faltante?",
-        description:
-          `${plural(total, "unidad deja", "unidades dejan")} de esperarse. ` +
-          (needsAmount ? `El monto final pasa a ${formatAmount(amountNum, currency)}. ` : "") +
-          (createChild ? "Se crea una SIC nueva con lo que falta. " : "") +
-          "Si ya no queda nada por llegar, la SIC pasa a Recibida.",
-        confirmLabel: "Registrar faltante",
-      }))
-    )
-      return;
+    setTried(true);
+    if (rows.length === 0 || overPending || !amountOk) return;
     setLoading(true);
     const supabase = createClient();
     const { error } = await supabase.rpc("register_shortfall", {
@@ -798,56 +882,52 @@ function ShortfallCard({
     onDone(createChild);
   }
 
-  if (!open) {
-    return (
-      <div className="rounded-xl border border-slate-200 p-4">
-        <Button variant="link" onClick={() => setOpen(true)}>
-          El proveedor no entrega todo
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <ActionCard
-      title="Faltante del proveedor"
-      info="Para cuando el proveedor solo tiene una parte de lo aprobado. La cantidad pedida y el monto aprobado quedan guardados en la SIC."
-    >
-      <p className={eyebrowClass}>Cantidad que no se entrega, por artículo</p>
-      <div className="mt-2 space-y-2">
-        {items.map((it) => {
-          const remaining = remainingQty(it);
-          const over = Number(missing[it.id] || 0) > remaining;
-          return (
-            <div key={it.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2">
-              <div className="min-w-0 text-sm text-slate-700 [overflow-wrap:anywhere]">
-                {it.description}
-                <span className={`ml-2 text-xs ${over ? "font-medium text-red-600" : "text-slate-400"}`}>
-                  ({remaining} pendientes)
-                </span>
-              </div>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                min="0"
-                max={remaining}
-                value={missing[it.id] ?? ""}
-                onChange={(e) => setMissing({ ...missing, [it.id]: e.target.value })}
-                disabled={remaining <= 0}
-                placeholder="0"
-                aria-label={`No se entregan de ${it.description}`}
-                className="min-h-11 w-28 shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-50 sm:min-h-9"
-              />
-            </div>
-          );
-        })}
-      </div>
+    <Modal open={open} onClose={close} title="Faltante del proveedor" className="sm:max-w-lg">
+      <table className="mt-4 w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+            <th className="pb-1.5 font-normal">Artículo</th>
+            <th className="whitespace-nowrap pb-1.5 pr-3 text-right font-normal">Pendiente</th>
+            <th className="whitespace-nowrap pb-1.5 text-right font-normal">No llega</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {pending.map((it) => {
+            const remaining = remainingQty(it);
+            const over = Number(missing[it.id] || 0) > remaining;
+            return (
+              <tr key={it.id}>
+                <td className="py-2 pr-2 text-slate-800 [overflow-wrap:anywhere]">{it.description}</td>
+                <td className={`${numClass} py-2 pr-3 text-right text-slate-600`}>{remaining}</td>
+                <td className="py-2 text-right">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0"
+                    max={remaining}
+                    value={missing[it.id] ?? ""}
+                    onChange={(e) => setMissing({ ...missing, [it.id]: e.target.value })}
+                    placeholder="0"
+                    aria-label={`No se entregan de ${it.description}`}
+                    className={cn(qtyInputClass, over && "border-red-400 text-red-700")}
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {qtyError && <p className="mt-1 text-xs text-red-600">{qtyError}</p>}
 
       {needsAmount && (
         <>
-          <label className="mt-4 block text-sm font-medium text-slate-700">Nuevo monto final</label>
+          <label className="mt-5 block text-[13px] text-slate-500" htmlFor="faltante-monto">
+            Nuevo monto <span className="text-red-600">*</span>
+          </label>
           <input
+            id="faltante-monto"
             type="number"
             inputMode="decimal"
             step="0.01"
@@ -855,41 +935,43 @@ function ShortfallCard({
             max={savedAmount ?? undefined}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className={inputClass}
+            placeholder={formatAmount(savedAmount, currency)}
+            className={cn(inputClass, amountError && "border-red-400")}
           />
-          <p className={`mt-1 text-xs ${amount !== "" && !amountOk ? "text-red-600" : "text-slate-500"}`}>
-            Hoy: {formatAmount(savedAmount, currency)}. Tiene que ser igual o menor.
-          </p>
+          {amountError && <p className="mt-1 text-xs text-red-600">{amountError}</p>}
         </>
       )}
 
-      <label className="mt-4 flex items-start gap-2 text-sm text-slate-700">
+      <label className="mt-4 flex min-h-11 items-center gap-2.5 text-sm text-slate-800 sm:min-h-0">
         <input
           type="checkbox"
           checked={createChild}
           onChange={(e) => setCreateChild(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+          className="h-4 w-4 rounded border-slate-300 accent-slate-900"
         />
-        <span>Pedir lo que falta en una SIC nueva (arranca en Compras para cotizar)</span>
+        Crear SIC con lo que falta
       </label>
 
-      <textarea
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="Comentario (opcional). No escribas montos ni proveedores: el recorrido lo ve el taller."
-        rows={2}
-        className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-      />
+      <CommentField value={note} onChange={setNote} showAudience className="mt-3" />
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Btn onClick={handleSubmit} loading={loading} disabled={!canSubmit}>
-          Registrar faltante
-        </Btn>
-        <Button variant="secondary" onClick={reset} disabled={loading}>
+      {/* Resumen en datos, no en frases: qué va a pasar al registrar. */}
+      {total > 0 && !overPending && (
+        <p className={`${numClass} mt-4 text-xs text-slate-500`}>
+          {plural(total, "unidad", "unidades")} menos
+          {needsAmount && amountOk ? ` · ${formatAmount(amountNum, currency)}` : ""}
+          {createChild ? " · SIC nueva" : ""}
+        </p>
+      )}
+
+      <div className="mt-6 flex justify-end gap-2">
+        <Button variant="ghost" onClick={close} disabled={loading}>
           Cancelar
         </Button>
+        <Button onClick={handleSubmit} loading={loading}>
+          Registrar faltante
+        </Button>
       </div>
-    </ActionCard>
+    </Modal>
   );
 }
 
@@ -897,6 +979,7 @@ function RecepcionEditor({
   sicId,
   items,
   isService,
+  showAudience,
   remitoFiles,
   onUploadRemito,
   filesDisabled,
@@ -908,6 +991,7 @@ function RecepcionEditor({
   sicId: string;
   items: EditItem[];
   isService: boolean;
+  showAudience: boolean;
   remitoFiles: SicFile[];
   onUploadRemito: (files: File[]) => void;
   filesDisabled?: boolean;
@@ -917,19 +1001,32 @@ function RecepcionEditor({
   onDeleteFile: (file: SicFile) => void;
   onDone: () => void;
 }) {
+  // Arranca con lo pendiente cargado: el caso común es que llegue todo.
   const [qty, setQty] = useState<Record<string, string>>(
     Object.fromEntries(items.map((it) => [it.id, String(remainingQty(it))]))
   );
   const [note, setNote] = useState("");
+  const [tried, setTried] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const deliveries = items
+    .map((it) => ({ item_id: it.id, quantity_received: Number(qty[it.id] || 0) }))
+    .filter((d) => d.quantity_received > 0);
+  const overPending = items.some((it) => Number(qty[it.id] || 0) > remainingQty(it));
+  const qtyError = isService
+    ? undefined
+    : overPending
+      ? "Hay más de lo pendiente"
+      : tried && deliveries.length === 0
+        ? "Cargá cuánto llegó"
+        : undefined;
+  const remitoError = tried && remitoFiles.length === 0 ? "Falta el remito" : undefined;
+
   async function handleSubmit() {
+    setTried(true);
+    if (remitoFiles.length === 0 || overPending || (!isService && deliveries.length === 0)) return;
     setLoading(true);
     const supabase = createClient();
-    const deliveries = items
-      .map((it) => ({ item_id: it.id, quantity_received: Number(qty[it.id] || 0) }))
-      .filter((d) => d.quantity_received > 0);
-
     const { error } = await supabase.rpc("record_delivery", {
       p_sic_id: sicId,
       p_deliveries: deliveries,
@@ -944,83 +1041,83 @@ function RecepcionEditor({
   }
 
   return (
-    <ActionCard
-      title={isService ? "Recepción del servicio" : "Recepción de mercadería"}
-      info={
-        isService
-          ? "El servicio se da por recibido completo: no hace falta cargar cantidades."
-          : "Si llega menos de lo pedido, cargá solo lo que llegó: la SIC queda abierta hasta recibir el resto. Si el resto no va a llegar, Compras lo registra en «El proveedor no entrega todo»."
-      }
-    >
-      <MultiFileRow
-        disabled={filesDisabled}
-        label={isService ? "Remito o conformidad del servicio (obligatorio al menos uno)" : "Remitos (obligatorio al menos uno)"}
-        files={remitoFiles}
-        onUpload={onUploadRemito}
-        onDelete={onDeleteFile}
-      />
-      {facturaFiles && (
-        <div className="mt-2">
+    <ActionCard title={isService ? "Recepción del servicio" : "Recepción"} icon={<IconTruck className="h-4 w-4" />}>
+      {!isService && (
+        <>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                <th className="pb-1.5 font-normal">Artículo</th>
+                <th className="pb-1.5 text-right font-normal">Llega</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {items.map((it) => {
+                const remaining = remainingQty(it);
+                const over = Number(qty[it.id] || 0) > remaining;
+                return (
+                  <tr key={it.id}>
+                    <td className="py-2 pr-3">
+                      <span className="block text-slate-800 [overflow-wrap:anywhere]">{it.description}</span>
+                      <Avance hecho={it.receivedQuantity} total={it.quantity} faltante={it.cancelledQuantity} className="mt-1" />
+                    </td>
+                    <td className="py-2 text-right align-top">
+                      {remaining <= 0 ? (
+                        <IconCheck className="ml-auto mt-1 h-4 w-4 text-emerald-600" />
+                      ) : (
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="0.01"
+                          min="0"
+                          max={remaining}
+                          value={qty[it.id] ?? ""}
+                          onChange={(e) => setQty({ ...qty, [it.id]: e.target.value })}
+                          placeholder="0"
+                          aria-label={`Cantidad que llega de ${it.description}`}
+                          className={cn(qtyInputClass, over && "border-red-400 text-red-700")}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {qtyError && <p className="mt-1 text-xs text-red-600">{qtyError}</p>}
+        </>
+      )}
+
+      <div className={cn("space-y-1.5", !isService && "mt-4")}>
+        <MultiFileRow
+          disabled={filesDisabled}
+          label={isService ? "Conformidad" : "Remito"}
+          required
+          files={remitoFiles}
+          onUpload={onUploadRemito}
+          onDelete={onDeleteFile}
+          error={remitoError}
+        />
+        {facturaFiles && (
           <MultiFileRow
             disabled={filesDisabled}
-            label="Facturas (opcional en este paso)"
+            label="Factura"
             files={facturaFiles}
             onUpload={onUploadFactura}
             onDelete={onDeleteFile}
           />
-        </div>
-      )}
-
-      {isService ? null : (
-      <div className="mt-4 space-y-2">
-        <p className={eyebrowClass}>Cantidad recibida ahora, por artículo</p>
-        {items.map((it) => {
-          const remaining = remainingQty(it);
-          return (
-            <div key={it.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2">
-              <div className="min-w-0 text-sm text-slate-700 [overflow-wrap:anywhere]">
-                {it.description}
-                <span className="ml-2 text-xs text-slate-400">
-                  ({it.receivedQuantity}/{it.quantity} recibido{it.cancelledQuantity > 0 ? ` · ${it.cancelledQuantity} no se entregan` : ""})
-                </span>
-              </div>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max={remaining}
-                value={qty[it.id] ?? ""}
-                onChange={(e) => setQty({ ...qty, [it.id]: e.target.value })}
-                disabled={remaining <= 0}
-                className="w-28 shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-50"
-              />
-            </div>
-          );
-        })}
+        )}
       </div>
-      )}
 
-      <textarea
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="Comentario (opcional)"
-        rows={2}
-        className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-      />
+      <CommentField value={note} onChange={setNote} showAudience={showAudience} single className="mt-4" />
 
-      <div className="mt-3">
-        <Btn onClick={handleSubmit} loading={loading} disabled={remitoFiles.length === 0}>
-          {isService ? "Registrar servicio recibido" : "Marcar como recibida"}
-        </Btn>
-      </div>
-      {remitoFiles.length === 0 && (
-        <p className="mt-2 text-xs text-amber-600">
-          {isService ? "Subí el remito o la conformidad antes de registrar la recepción." : "Subí al menos un remito antes de registrar la recepción."}
-        </p>
-      )}
+      <Button className="mt-3 w-full" onClick={handleSubmit} loading={loading}>
+        {isService ? "Registrar servicio recibido" : "Registrar recepción"}
+      </Button>
     </ActionCard>
   );
 }
+
 
 // Formulario de corrección. "observacion": Compras o el jefe la devolvieron y se reenvía.
 // "edicion": el solicitante la corrige antes de que Compras la tome (no cambia de estado).
@@ -1352,7 +1449,7 @@ function ItemReviewPanel({
                 <input
                   value={notes[it.id] ?? ""}
                   onChange={(e) => setNotes({ ...notes, [it.id]: e.target.value })}
-                  placeholder={d === "observar" ? "Qué hay que corregir (obligatorio)" : "Motivo del rechazo (obligatorio)"}
+                  placeholder={d === "observar" ? "Qué corregir *" : "Motivo *"}
                   className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                 />
               )}
@@ -1363,7 +1460,7 @@ function ItemReviewPanel({
       <textarea
         value={generalNote}
         onChange={(e) => setGeneralNote(e.target.value)}
-        placeholder="Comentario general (opcional)"
+        placeholder="Comentario"
         rows={2}
         className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
       />
@@ -1376,14 +1473,21 @@ function ItemReviewPanel({
           Confirmar revisión
         </Btn>
       </div>
-      {missingNote && <p className="mt-2 text-xs text-amber-600">Falta el motivo de algún artículo observado o rechazado.</p>}
+      {missingNote && <p className="mt-2 text-xs text-red-600">Falta el motivo de algún artículo</p>}
     </div>
   );
 }
 
-function ActionCard({ title, info, children }: { title: string; info?: React.ReactNode; children?: React.ReactNode }) {
+// Sección de un panel de acción (dentro de una tarjeta): ícono + título corto, sin aclaraciones.
+function ActionCard({ title, icon, children }: { title: string; icon?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <Card title={title} info={info}>{children}</Card>
+    <section>
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        {icon && <span className="text-slate-500">{icon}</span>}
+        {title}
+      </h2>
+      {children && <div className="mt-3 text-sm">{children}</div>}
+    </section>
   );
 }
 
@@ -1407,116 +1511,198 @@ function Btn({
   );
 }
 
-function MultiFileRow({
-  label,
-  files,
-  onUpload,
-  onDelete,
-  disabled = false,
+// Campo chico de cantidad dentro de una tabla (recepción, faltante).
+const qtyInputClass =
+  "min-h-11 w-20 rounded-md border border-slate-300 bg-sheet px-2 py-1 text-right text-sm tabular-nums sm:min-h-8";
+
+// Comentario: placeholder de una palabra. `showAudience` suma un ojo: lo que se escribe lo lee el taller en el historial.
+function CommentField({
+  value,
+  onChange,
+  showAudience = false,
+  single = false,
+  error,
+  className,
 }: {
-  label: string;
-  files: SicFile[];
-  onUpload: (files: File[]) => void;
-  onDelete: (file: SicFile) => void;
-  disabled?: boolean;
+  value: string;
+  onChange: (v: string) => void;
+  showAudience?: boolean;
+  /** Una línea (recepción) en vez de dos. */
+  single?: boolean;
+  error?: string;
+  className?: string;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { isDragging, dropProps } = useFileDrop({ onFiles: onUpload, multiple: true, disabled });
+  const fieldClass = cn(
+    "w-full rounded-lg border px-3 py-2 text-sm",
+    showAudience && "pr-10",
+    error ? "border-red-400" : "border-slate-300"
+  );
   return (
-    <div {...dropProps} className="relative rounded-lg border border-slate-200 px-3 py-2">
-      {isDragging && <DropOverlay />}
-      <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 text-slate-700 [overflow-wrap:anywhere]">{label}</span>
-        <div className="shrink-0">
-          <input
-            ref={inputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              const fs = Array.from(e.target.files ?? []);
-              if (fs.length === 0) return;
-              onUpload(fs);
-              e.target.value = "";
-            }}
-          />
-          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => inputRef.current?.click()}>
-            + Agregar
-          </Button>
-        </div>
+    <div className={className}>
+      <div className="relative">
+        {single ? (
+          <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Comentario" aria-label="Comentario" className={cn(fieldClass, "min-h-11 sm:min-h-9")} />
+        ) : (
+          <textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder="Comentario" aria-label="Comentario" rows={2} className={fieldClass} />
+        )}
+        {showAudience && (
+          <span className={cn("absolute right-3", single ? "top-1/2 -translate-y-1/2" : "top-2.5")}>
+            <InfoTip label="Quién lo ve" icon={<IconEye className="h-4 w-4" />}>
+              Lo ve el taller: sin montos ni proveedores.
+            </InfoTip>
+          </span>
+        )}
       </div>
-      {files.length > 0 ? (
-        <ul className="mt-2 space-y-1">
-          {files.map((f) => (
-            <li key={f.id} className="flex items-center justify-between gap-3 text-sm">
-              <span className="flex min-w-0 items-center gap-1.5 text-emerald-600 [overflow-wrap:anywhere]"><IconCheck className="h-3.5 w-3.5 shrink-0" />{f.file_name}</span>
-              <span className="shrink-0">
-                <Button variant="link-danger" size="sm" onClick={() => onDelete(f)}>
-                  Eliminar
-                </Button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState size="sm" className="mt-1" title="Todavía no hay archivos." />
-      )}
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
 }
 
+// Adjuntos como chips: rótulo, un chip por archivo (clip + nombre + ×) y un botón para subir. Admite soltar archivos.
+function FileChips({
+  label,
+  required,
+  files,
+  onPick,
+  onDelete,
+  onDropFiles,
+  multiple,
+  disabled,
+  error,
+  dropText,
+}: {
+  label: string;
+  required?: boolean;
+  files: SicFile[];
+  onPick: (files: File[]) => void;
+  onDelete: (file: SicFile) => void;
+  onDropFiles: (files: File[]) => void;
+  multiple: boolean;
+  disabled: boolean;
+  error?: string;
+  dropText?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { isDragging, dropProps } = useFileDrop({ onFiles: onDropFiles, multiple, disabled });
+  return (
+    <div {...dropProps} className="relative rounded-md">
+      {isDragging && <DropOverlay text={dropText} />}
+      <div className="flex min-h-8 flex-wrap items-center gap-1.5">
+        <span className="mr-1 min-w-[4.5rem] text-[13px] text-slate-500 [overflow-wrap:anywhere]">
+          {label}
+          {required && <span className="text-red-600"> *</span>}
+        </span>
+        {files.map((f) => (
+          <span
+            key={f.id}
+            className="inline-flex max-w-[13rem] items-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-0.5 pl-1.5 pr-0.5 text-xs text-slate-800"
+          >
+            <IconClip className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <span className="truncate" title={f.file_name}>
+              {f.file_name}
+            </span>
+            <button
+              type="button"
+              onClick={() => onDelete(f)}
+              disabled={disabled}
+              aria-label={`Quitar ${f.file_name}`}
+              className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-900 disabled:opacity-50"
+            >
+              <IconX className="h-3 w-3" />
+            </button>
+          </span>
+        ))}
+        <input
+          ref={inputRef}
+          type="file"
+          multiple={multiple}
+          className="hidden"
+          onChange={(e) => {
+            const fs = Array.from(e.target.files ?? []);
+            if (fs.length === 0) return;
+            onPick(fs);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+          aria-label={`Subir ${label.toLowerCase()}`}
+          title={`Subir ${label.toLowerCase()}`}
+          className={cn(
+            "press inline-flex h-11 w-11 items-center justify-center rounded-md border border-dashed text-slate-500 hover:border-slate-400 hover:text-slate-900 disabled:opacity-50 sm:h-7 sm:w-7",
+            error ? "border-red-400" : "border-slate-300"
+          )}
+        >
+          <IconUpload className="h-4 w-4" />
+        </button>
+      </div>
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function MultiFileRow({
+  label,
+  required,
+  files,
+  onUpload,
+  onDelete,
+  disabled = false,
+  error,
+}: {
+  label: string;
+  required?: boolean;
+  files: SicFile[];
+  onUpload: (files: File[]) => void;
+  onDelete: (file: SicFile) => void;
+  disabled?: boolean;
+  error?: string;
+}) {
+  return (
+    <FileChips
+      label={label}
+      required={required}
+      files={files}
+      onPick={onUpload}
+      onDropFiles={onUpload}
+      onDelete={onDelete}
+      multiple
+      disabled={disabled}
+      error={error}
+    />
+  );
+}
+
+// Un solo archivo: subir otro (con el botón o soltándolo) reemplaza al anterior.
 function FileRow({
   label,
-  inputRef,
   file,
   onUpload,
   onDelete,
   disabled = false,
 }: {
   label: string;
-  inputRef: React.RefObject<HTMLInputElement>;
   file?: SicFile;
   onUpload: (file: File) => void;
   onDelete: (file: SicFile) => void;
   disabled?: boolean;
 }) {
-  // Soltar equivale a elegir con el botón: si ya había un archivo, se reemplaza.
-  const replaceWith = (f: File) => {
+  const replaceWith = (fs: File[]) => {
     if (file) onDelete(file);
-    onUpload(f);
+    onUpload(fs[0]);
   };
-  const { isDragging, dropProps } = useFileDrop({ onFiles: (fs) => replaceWith(fs[0]), disabled });
   return (
-    <div {...dropProps} className="relative flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2">
-      {isDragging && <DropOverlay text={file ? "Soltá para reemplazar" : "Soltá para subir"} />}
-      <span className="text-slate-700">
-        {label}{" "}
-        {file && (
-          <span className="ml-1 inline-flex flex-wrap items-center gap-1 text-emerald-600">
-            <IconCheck className="h-3.5 w-3.5 shrink-0" />
-            {file.file_name}{" "}
-            <Button variant="link-danger" size="sm" onClick={() => onDelete(file)} className="ml-1">
-              Eliminar
-            </Button>
-          </span>
-        )}
-      </span>
-      <div>
-        <input
-          ref={inputRef}
-          type="file"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            replaceWith(f);
-            e.target.value = "";
-          }}
-        />
-        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => inputRef.current?.click()}>
-          {file ? "Reemplazar" : "Subir archivo"}
-        </Button>
-      </div>
-    </div>
+    <FileChips
+      label={label}
+      files={file ? [file] : []}
+      onPick={replaceWith}
+      onDropFiles={replaceWith}
+      onDelete={onDelete}
+      multiple={false}
+      disabled={disabled}
+      dropText={file ? "Soltá para reemplazar" : "Soltá para subir"}
+    />
   );
 }

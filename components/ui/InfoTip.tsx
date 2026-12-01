@@ -10,10 +10,13 @@ import { IconInfo } from "@/components/icons";
 export default function InfoTip({
   children,
   label = "Más información",
+  icon,
   className,
 }: {
   children: ReactNode;
   label?: string;
+  /** Ícono propio en lugar del (i): por ejemplo un ojo para "quién lo ve". */
+  icon?: ReactNode;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -68,7 +71,7 @@ export default function InfoTip({
           open && "text-slate-700"
         )}
       >
-        <IconInfo className="h-4 w-4" />
+        {icon ?? <IconInfo className="h-4 w-4" />}
       </button>
       {open && (
         <span

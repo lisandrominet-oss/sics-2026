@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import StatusBadge from "@/components/StatusBadge";
 import SicActions from "@/components/SicActions";
 import FilePreview from "@/components/FilePreview";
 import ExportSicButton from "@/components/ExportSicButton";
-import { IconArrowLeft, IconFileText } from "@/components/icons";
+import { IconArrowLeft, IconFileText, IconReceipt } from "@/components/icons";
+import Avance from "@/components/ui/Avance";
+import SicHistorial, { type HistorialEvento } from "@/components/SicHistorial";
 import {
   CAN_SEE_AMOUNTS,
   FILE_TYPE_LABELS,
@@ -15,13 +16,11 @@ import {
   daysUntilSqlDate,
   effectiveRole,
   formatAmount,
-  formatDate,
   formatSqlDate,
   type SicFileType,
 } from "@/lib/constants";
 import type { SicExportRow } from "@/lib/exportSics";
 import Badge from "@/components/ui/Badge";
-import Card from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import { cn } from "@/lib/cn";
@@ -160,6 +159,15 @@ export default async function SicDetailPage({
   const detalleRecorrido: Partial<Record<number, string>> = { 0: requesterName };
   if (needsMyApproval && !tramoActual.fin) detalleRecorrido[tramoActual.tramo] = "Tu turno";
 
+  const historial: HistorialEvento[] = (events ?? []).map((ev) => ({
+    id: ev.id,
+    kind: ev.kind,
+    to_status: ev.to_status,
+    note: ev.note,
+    actor: (ev.actor as { full_name: string | null } | null)?.full_name ?? "Sistema",
+    created_at: ev.created_at,
+  }));
+
   const canExport = role === "compras" || role === "admin";
   const exportRows: SicExportRow[] = activeItems.map((it) => ({
     codigo: sic.code,
@@ -196,7 +204,14 @@ export default async function SicDetailPage({
           </span>
         }
         title={sic.subject}
-        description={`Pedida por ${requesterName}${project ? ` · Proyecto ${project.name}` : ""}`}
+        description={[
+          requesterName,
+          sic.department,
+          sic.on_behalf_of ? `para ${sic.on_behalf_of}` : null,
+          project ? `Proyecto ${project.name}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         actions={
           canExport ? <ExportSicButton rows={exportRows} filename={`${sic.code}.xlsx`} label="Exportar a Excel" /> : undefined
         }
@@ -243,18 +258,13 @@ export default async function SicDetailPage({
           En celular se apila con el estado y las acciones primero. */}
       <div className={cn("mt-6 grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-8")}>
         <div className={cn("space-y-4 [&>*:empty]:hidden", !stacked && "lg:col-start-2 lg:row-start-1")}>
-          <Card>
-            <StatusBadge status={sic.status} />
-            {needsMyApproval && (
-              <p className="mt-3 text-sm text-slate-500">Esta SIC requiere tu aprobación para avanzar</p>
-            )}
-          </Card>
           <SicActions
             sicId={sic.id}
             status={sic.status}
             role={role}
             isRequester={isRequester}
             isAreaBoss={isAreaBoss}
+            needsMyApproval={needsMyApproval}
             editing={editing}
             catalog={catalogNames}
             existingFiles={(files ?? [])
@@ -339,18 +349,24 @@ export default async function SicDetailPage({
               </div>
             )}
             <div>
-              <p className={eyebrowClass}>Necesaria para</p>
-              <p className={`${numClass} mt-1.5 text-base font-medium text-slate-800`}>
-                {sic.needed_by_date ? formatSqlDate(sic.needed_by_date) : "-"}
+              <p className={eyebrowClass}>Necesaria</p>
+              <p className={`${numClass} mt-1.5 flex items-center gap-2 text-base font-medium text-slate-800`}>
+                {sic.needed_by_date ? formatSqlDate(sic.needed_by_date) : "—"}
+                {daysLeft !== null && (
+                  <span title={deadlineText(daysLeft)}>
+                    <Badge tone={daysLeft < 0 ? "danger" : daysLeft <= 2 ? "warning" : "neutral"} size="sm">
+                      {daysLeft === 0 ? "hoy" : daysLeft < 0 ? `−${-daysLeft} d` : `${daysLeft} d`}
+                    </Badge>
+                    <span className="sr-only">{deadlineText(daysLeft)}</span>
+                  </span>
+                )}
               </p>
-              {daysLeft !== null && (
-                <p className={`mt-0.5 text-xs ${daysLeft < 0 ? "font-medium text-red-600" : "text-slate-500"}`}>{deadlineText(daysLeft)}</p>
-              )}
             </div>
             <div>
-              <p className={eyebrowClass}>Orden de compra</p>
-              <p className={`${numClass} mt-1.5 text-base ${sic.po_number ? "font-medium text-slate-800" : "text-slate-500"}`}>
-                {sic.po_number ?? "Sin emitir"}
+              <p className={eyebrowClass}>OC</p>
+              <p className={`${numClass} mt-1.5 text-base ${sic.po_number ? "font-medium text-slate-800" : "text-slate-400"}`}>
+                {sic.po_number ?? "—"}
+                {!sic.po_number && <span className="sr-only">Sin emitir</span>}
               </p>
             </div>
             {project && (projectHasPlan || obraItem) && (
@@ -370,7 +386,7 @@ export default async function SicDetailPage({
 
           <section className="text-sm">
             <div className="flex items-baseline justify-between gap-3 pb-3">
-              <h2 className="text-base font-semibold text-slate-900">Artículos solicitados</h2>
+              <h2 className="text-base font-semibold text-slate-900">Artículos</h2>
               <span className="text-xs text-slate-500">
                 {(items ?? []).length} {(items ?? []).length === 1 ? "artículo" : "artículos"}
                 {rejectedCount > 0 && ` · ${rejectedCount} ${rejectedCount === 1 ? "rechazado" : "rechazados"}`}
@@ -426,14 +442,9 @@ export default async function SicDetailPage({
                     </div>
                     <p className={`${numClass} shrink-0 text-right font-medium ${rejected ? "text-slate-400 line-through" : "text-slate-800"}`}>
                       × {item.quantity}
-                      {!rejected && item.received_quantity > 0 && (
-                        <span className="mt-0.5 block text-xs font-normal text-slate-400">
-                          {item.received_quantity}/{item.quantity} recibido
-                        </span>
-                      )}
-                      {!rejected && item.cancelled_quantity > 0 && (
-                        <span className="mt-0.5 block text-xs font-normal text-amber-700">
-                          {item.cancelled_quantity} no se entregan
+                      {!rejected && (item.received_quantity > 0 || item.cancelled_quantity > 0) && (
+                        <span className="mt-1 flex justify-end font-normal">
+                          <Avance hecho={item.received_quantity} total={item.quantity} faltante={item.cancelled_quantity} />
                         </span>
                       )}
                     </p>
@@ -444,18 +455,22 @@ export default async function SicDetailPage({
           </section>
 
           <section className="text-sm">
-            <h2 className="text-base font-semibold text-slate-900">Archivos de la SIC</h2>
+            <h2 className="pb-2 text-base font-semibold text-slate-900">Archivos</h2>
             {sicFiles.length === 0 ? (
-              <EmptyState size="sm" className="mt-2" title="Todavía no hay archivos adjuntos." />
+              <EmptyState size="sm" title="Sin archivos" />
             ) : (
-              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ul className="divide-y divide-slate-100 border-y border-slate-200">
                 {sicFiles.map((f) => (
-                  <li key={f.id} className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2.5">
-                    <IconFileText className="h-5 w-5 shrink-0 text-slate-400" />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-slate-800 [overflow-wrap:anywhere]">{f.file_name}</p>
-                      <p className="text-xs text-slate-500">{FILE_TYPE_LABELS[f.file_type as SicFileType]}</p>
-                    </div>
+                  <li key={f.id} className="flex min-h-11 items-center gap-3 py-2">
+                    {f.file_type === "factura" ? (
+                      <IconReceipt className="h-4 w-4 shrink-0 text-slate-400" />
+                    ) : (
+                      <IconFileText className="h-4 w-4 shrink-0 text-slate-400" />
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-slate-800" title={f.file_name}>
+                      {f.file_name}
+                    </span>
+                    <span className="hidden shrink-0 text-xs text-slate-500 sm:inline">{FILE_TYPE_LABELS[f.file_type as SicFileType]}</span>
                     <span className="shrink-0 text-xs">
                       <FilePreview url={f.url} fileName={f.file_name} label="Ver" />
                     </span>
@@ -467,49 +482,7 @@ export default async function SicDetailPage({
         </div>
 
         <div className={cn("space-y-4", !stacked && "lg:col-start-2 lg:row-start-2")}>
-          <Card className="text-sm">
-            <h2 className="text-base font-semibold text-slate-900">Recorrido de la SIC</h2>
-            <ol className="mt-3">
-              {events?.map((ev, i) => {
-                const last = i === events.length - 1;
-                return (
-                  <li key={ev.id} className="relative pb-4 pl-5 last:pb-0">
-                    {!last && <span aria-hidden="true" className="absolute -bottom-1 left-[3px] top-3 w-px bg-slate-200" />}
-                    <span
-                      aria-hidden="true"
-                      className={`absolute left-0 top-1.5 h-2 w-2 rounded-full ${last ? "bg-brand ring-1 ring-ink/40 dark:ring-brand" : "bg-slate-300"}`}
-                    />
-                    <p className="font-medium text-slate-800">{STATUS_LABELS[ev.to_status]}</p>
-                    <p className="text-xs text-slate-500">
-                      {(ev.actor as { full_name: string | null } | null)?.full_name ?? "Sistema"} ·{" "}
-                      <span className={numClass}>{formatDate(ev.created_at)}</span>
-                    </p>
-                    {ev.note && <p className="mt-1 whitespace-pre-line text-slate-500 [overflow-wrap:anywhere]">{ev.note}</p>}
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
-
-          <Card className="text-sm">
-            <h2 className="text-base font-semibold text-slate-900">Datos</h2>
-            <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-              <dt className="text-slate-500">Solicitante</dt>
-              <dd className="text-right text-slate-800 [overflow-wrap:anywhere]">{requesterName}</dd>
-              <dt className="text-slate-500">Área</dt>
-              <dd className="text-right text-slate-800 [overflow-wrap:anywhere]">{sic.department ?? "-"}</dd>
-              {sic.on_behalf_of && (
-                <>
-                  <dt className="text-slate-500">En nombre de</dt>
-                  <dd className="text-right text-slate-800 [overflow-wrap:anywhere]">{sic.on_behalf_of}</dd>
-                </>
-              )}
-              <dt className="text-slate-500">Creada</dt>
-              <dd className={`${numClass} text-right text-slate-800`}>{formatDate(sic.created_at)}</dd>
-              <dt className="text-slate-500">Actualizada</dt>
-              <dd className={`${numClass} text-right text-slate-800`}>{formatDate(sic.updated_at)}</dd>
-            </dl>
-          </Card>
+          <SicHistorial eventos={historial} />
         </div>
       </div>
     </div>

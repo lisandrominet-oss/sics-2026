@@ -1937,6 +1937,7 @@ export type Database = {
           created_at: string
           from_status: Database["public"]["Enums"]["sic_status"] | null
           id: string
+          kind: string
           note: string | null
           sic_id: string
           to_status: Database["public"]["Enums"]["sic_status"]
@@ -1946,6 +1947,7 @@ export type Database = {
           created_at?: string
           from_status?: Database["public"]["Enums"]["sic_status"] | null
           id?: string
+          kind?: string
           note?: string | null
           sic_id: string
           to_status: Database["public"]["Enums"]["sic_status"]
@@ -1955,6 +1957,7 @@ export type Database = {
           created_at?: string
           from_status?: Database["public"]["Enums"]["sic_status"] | null
           id?: string
+          kind?: string
           note?: string | null
           sic_id?: string
           to_status?: Database["public"]["Enums"]["sic_status"]
@@ -2368,6 +2371,14 @@ export type Database = {
       set_sic_project_node: {
         Args: { p_node_id: string | null; p_sic_id: string }
         Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      sic_event_kind: {
+        Args: {
+          p_from: Database["public"]["Enums"]["sic_status"]
+          p_note: string
+          p_to: Database["public"]["Enums"]["sic_status"]
+        }
+        Returns: string
       }
       accept_installment_difference: {
         Args: { p_amount: number; p_installment_id: string; p_note: string }

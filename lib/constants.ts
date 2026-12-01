@@ -128,6 +128,31 @@ export function daysUntilSqlDate(isoDate: string) {
   return Math.round((toUtc(isoDate) - toUtc(today)) / 86_400_000);
 }
 
+// Tipo de evento del historial (sic_events.kind, lo asigna un trigger en la base). "estado" usa STATUS_LABELS.
+export type SicEventKind = "creada" | "estado" | "recepcion_parcial" | "faltante" | "monto" | "obra" | "edicion";
+export const EVENT_KIND_LABELS: Record<Exclude<SicEventKind, "estado">, string> = {
+  creada: "Creada",
+  recepcion_parcial: "Recepción parcial",
+  faltante: "Faltante del proveedor",
+  monto: "Monto cargado",
+  obra: "Ítem de obra",
+  edicion: "Editada",
+};
+
+/** Fecha corta del historial: "1 dic 09:28" (misma zona fija que formatDate). */
+export function formatShortDateTime(iso: string) {
+  const parts = new Intl.DateTimeFormat("es-AR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "America/Argentina/Buenos_Aires",
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("day")} ${get("month").replace(".", "")} ${get("hour")}:${get("minute")}`;
+}
+
 export function formatDate(iso: string) {
   // Zona fija: en el servidor (Vercel, UTC) y en el navegador la hora tiene que ser la misma.
   return new Intl.DateTimeFormat("es-AR", {
