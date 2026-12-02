@@ -34,6 +34,7 @@ Circuito de compras interno: SIC (Solicitud Interna de Compras) con roles emisor
 
 ## Interfaz
 - Identidad "Hoja enmarcada" (rediseño B): marco tintado (`frame`) con la hoja blanca (`sheet`) encajada, tinta (`ink`) para lo principal y amarillo de marca (`brand`) solo para "esto espera tu acción" y el tramo actual del recorrido. Tipografía IBM Plex Sans (`next/font`). La maqueta de referencia está en `docs/rediseno-b/` y el cierre en `docs/rediseno-b/INFORME-CIERRE.md`.
+- Reglas de diseño (densidad, tablas, anti-patrones e inventario de componentes): ver `DESIGN.md`.
 - La página scrollea como documento: menú y barra superior son `sticky`, no hay paneles con scroll interno.
 - Movimiento con CSS nativo y los tokens de `tailwind.config.ts`; toasts con Sonner (`lib/notify.ts`); componentes de `components/ui/*`. Tailwind 3: no migrar a v4.
 - Sin Motion/GSAP ni librerías nuevas sin consultar a Lisandro, aunque una skill las sugiera.
