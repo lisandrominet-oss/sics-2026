@@ -45,7 +45,9 @@ export default function DonutChart({
   });
 
   return (
-    <figure className={cn("flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row", className)}>
+    // Aro y leyenda lado a lado solo cuando la tarjeta ocupa todo el ancho (sm a lg). En 3 columnas (lg+) la tarjeta
+    // mide ~330 px: lado a lado la tabla no entra y se sale del panel, así que va abajo del aro.
+    <figure className={cn("flex min-w-0 flex-col items-center gap-5 sm:flex-row lg:flex-col", className)}>
       <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} className="-rotate-90" aria-hidden="true">
           <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={STROKE} className="stroke-slate-100" />
