@@ -74,14 +74,14 @@ export default function DashboardControls({
   }, [query]);
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-[min(16rem,100%)] flex-1">
         <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar por código, asunto o artículo…"
-          className="min-h-11 w-full rounded-lg border border-slate-300 bg-sheet py-1.5 pl-9 pr-3 text-sm sm:min-h-8"
+          className="min-h-11 w-full rounded-lg border border-slate-300 bg-surface py-1.5 pl-9 pr-3 text-sm sm:min-h-8 transition-colors hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
@@ -90,7 +90,7 @@ export default function DashboardControls({
           value={projectId}
           onChange={(e) => pushParams({ proyecto: e.target.value || null, item: null })}
           aria-label="Filtrar por proyecto"
-          className="min-h-11 max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-1.5 text-sm text-slate-700 sm:min-h-8 sm:max-w-[14rem]"
+          className="min-h-11 max-w-full rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm text-slate-700 sm:min-h-8 sm:max-w-[14rem] transition-colors hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="">Todos los proyectos</option>
           <option value={PROJECT_TALLER}>Taller (sin proyecto)</option>
@@ -108,7 +108,7 @@ export default function DashboardControls({
       <select
         value={sort}
         onChange={(e) => pushParams({ sort: e.target.value })}
-        className="min-h-11 rounded-lg border border-slate-300 bg-sheet px-3 py-1.5 text-sm text-slate-700 sm:min-h-8"
+        className="min-h-11 rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm text-slate-700 sm:min-h-8 transition-colors hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
       >
         {sortOptionsFor(role).map((opt) => (
           <option key={opt.value} value={opt.value}>

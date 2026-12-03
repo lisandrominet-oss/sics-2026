@@ -313,7 +313,7 @@ export default function RosterGrid({
                 aria-pressed={mode === m.key}
                 title={m.hint}
                 onClick={() => setMode(m.key)}
-                className={`min-h-11 flex-1 px-3.5 sm:min-h-8 sm:flex-none ${mode === m.key ? "bg-ink font-medium text-on-ink" : "bg-sheet text-slate-600 hover:bg-slate-50"}`}
+                className={`min-h-11 flex-1 px-3.5 sm:min-h-8 sm:flex-none ${mode === m.key ? "bg-primary-soft font-semibold text-primary" : "bg-surface text-slate-600 hover:bg-slate-50"}`}
               >
                 {m.label}
               </button>
@@ -380,12 +380,12 @@ export default function RosterGrid({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-sheet">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-card">
           <table className="border-separate border-spacing-0 text-xs">
             <caption className="sr-only">Calendario de rotaciones del sitio: una fila por persona y una columna por día</caption>
             <thead>
               <tr>
-                <th className="sticky left-0 z-20 min-w-[12rem] border-b border-slate-100 bg-sheet px-3 py-1 text-left font-medium text-slate-500" rowSpan={2}>
+                <th className="sticky left-0 z-20 min-w-[12rem] border-b border-slate-100 bg-surface px-3 py-1 text-left font-medium text-slate-500" rowSpan={2}>
                   Persona
                 </th>
                 {months.map((m) => (
@@ -418,7 +418,7 @@ export default function RosterGrid({
                       <div className="text-[10px] leading-none">{weekdayLetter(d)}</div>
                       <div className="leading-tight">
                         {d === today ? (
-                          <span className="mx-auto mt-0.5 inline-grid h-5 min-w-[1.375rem] place-items-center rounded-full bg-ink px-1 text-on-ink">{dayOfMonth(d)}</span>
+                          <span className="mx-auto mt-0.5 inline-grid h-5 min-w-[1.375rem] place-items-center rounded-full bg-primary px-1 text-on-primary">{dayOfMonth(d)}</span>
                         ) : (
                           dayOfMonth(d)
                         )}
@@ -463,7 +463,7 @@ export default function RosterGrid({
             </tbody>
             <tfoot>
               <tr>
-                <th className="sticky left-0 z-10 border-t border-slate-200 bg-sheet px-3 py-1.5 text-left font-medium text-slate-600">Trabajando</th>
+                <th className="sticky left-0 z-10 border-t border-slate-200 bg-surface px-3 py-1.5 text-left font-medium text-slate-600">Trabajando</th>
                 {totals.map((t, i) => (
                   <td key={range[i]} className="border-t border-slate-200 px-0.5 py-1.5 text-center font-semibold tabular-nums text-slate-800">
                     {t.working}
@@ -472,7 +472,7 @@ export default function RosterGrid({
                 <td colSpan={planMode ? 1 : 3} className="border-t border-slate-200" />
               </tr>
               <tr>
-                <th className="sticky left-0 z-10 bg-sheet px-3 py-1 text-left font-normal text-slate-500">En viaje (sube o baja)</th>
+                <th className="sticky left-0 z-10 bg-surface px-3 py-1 text-left font-normal text-slate-500">En viaje (sube o baja)</th>
                 {totals.map((t, i) => (
                   <td key={range[i]} className="px-0.5 py-1 text-center tabular-nums text-slate-500">
                     {t.travelling || ""}
@@ -482,7 +482,7 @@ export default function RosterGrid({
               </tr>
               {required > 0 && (
                 <tr>
-                  <th className="sticky left-0 z-10 bg-sheet px-3 py-1 text-left font-normal text-slate-500" title="Suma de la dotación requerida de los puestos del sitio">
+                  <th className="sticky left-0 z-10 bg-surface px-3 py-1 text-left font-normal text-slate-500" title="Suma de la dotación requerida de los puestos del sitio">
                     Cobertura (requiere {required})
                   </th>
                   {totals.map((t, i) => {
@@ -581,7 +581,7 @@ function SectionRows({
         const starts = a.valid_from > from ? `Empieza el ${formatSqlDate(a.valid_from)}` : null;
         return (
           <tr key={p.employeeId}>
-            <th scope="row" className="sticky left-0 z-10 max-w-[14rem] border-t border-slate-100 bg-sheet px-3 py-1 text-left font-normal">
+            <th scope="row" className="sticky left-0 z-10 max-w-[14rem] border-t border-slate-100 bg-surface px-3 py-1 text-left font-normal">
               <button type="button" onClick={() => onPerson(p)} title="Cambiar puesto o cuadrilla" className="block max-w-full truncate text-left text-xs font-medium text-slate-900 hover:underline">
                 {p.label}
               </button>
@@ -622,7 +622,7 @@ function SectionRows({
                 .filter(Boolean)
                 .join(" · ");
               return (
-                <td key={d} className={`border-t border-slate-100 p-0 ${d === today ? "outline outline-[1.5px] -outline-offset-[1.5px] outline-ink" : ""}`}>
+                <td key={d} className={`border-t border-slate-100 p-0 ${d === today ? "outline outline-[1.5px] -outline-offset-[1.5px] outline-primary" : ""}`}>
                   <button
                     type="button"
                     onClick={() => onCell(p, d)}

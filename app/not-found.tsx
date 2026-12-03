@@ -5,8 +5,8 @@ import { eyebrowClass } from "@/lib/ui";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-frame pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-sheet p-8 text-center">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-surface p-8 text-center shadow-card">
         <p className={eyebrowClass}>Error 404</p>
         <h1 className="mt-2 text-balance text-xl font-semibold tracking-tight text-slate-900">No encontramos esta página</h1>
         <p className="mt-2 text-pretty text-sm text-slate-500">

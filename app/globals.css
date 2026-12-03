@@ -2,78 +2,97 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens del rediseño B ("Hoja enmarcada"). Triples RGB: Tailwind los usa como rgb(var(--x) / alfa).
-   Claro: marco azul grisáceo + hoja blanca, tinta marino. Oscuro: neutros reales (sin azul), el amarillo no cambia.
-   Los colores de marca (tinta y amarillo) son provisorios hasta tener el azul exacto de la indumentaria: se cambian acá. */
+/* Tokens SAP Fiori: Morning Horizon (claro) y Evening Horizon (oscuro). Triples RGB: Tailwind los usa como rgb(var(--x) / alfa).
+   canvas = fondo de la app; surface = tarjetas, tablas, barra superior y menú; primary = acciones, selección y enlaces;
+   attention = "espera tu acción" (texto en attention-strong por contraste); inverse = objetos oscuros (avisos, bisel).
+   Este archivo es el único lugar donde se definen colores (además de THEME_COLORS en lib/theme.ts). */
 :root {
-  --frame: 232 236 242;
-  --sheet: 255 255 255;
-  --ink: 16 26 43;
-  --on-ink: 255 255 255;
-  --brand: 245 196 0;
-  --on-brand: 16 26 43;
-  --scrim: 16 26 43;
-  --slate-50: 244 246 249;
-  --slate-100: 234 238 244;
-  --slate-200: 223 228 235;
-  --slate-300: 201 208 218;
-  --slate-400: 107 118 136;
-  --slate-500: 86 98 116;
-  --slate-600: 68 80 95;
-  --slate-700: 47 59 77;
-  --slate-800: 29 41 64;
-  --slate-900: 16 26 43;
-  --slate-950: 10 18 32;
-  /* Estados: los tonos 50-300 y 700-900 cambian en oscuro; 400-600 son los mismos (también sirven de fondo de botones). */
-  --red-50: 254 242 242; --red-100: 254 226 226; --red-200: 254 202 202; --red-300: 252 165 165;
-  --red-400: 248 113 113; --red-500: 239 68 68; --red-600: 220 38 38;
-  --red-700: 185 28 28; --red-800: 153 27 27; --red-900: 127 29 29;
-  --amber-50: 255 251 235; --amber-100: 254 243 199; --amber-200: 253 230 138; --amber-300: 252 211 77;
-  --amber-400: 251 191 36; --amber-500: 245 158 11; --amber-600: 217 119 6;
-  --amber-700: 180 83 9; --amber-800: 146 64 14; --amber-900: 120 53 15;
-  --emerald-50: 236 253 245; --emerald-100: 209 250 229; --emerald-200: 167 243 208; --emerald-300: 110 231 183;
-  --emerald-400: 52 211 153; --emerald-500: 16 185 129; --emerald-600: 5 150 105;
-  --emerald-700: 4 120 87; --emerald-800: 6 95 70; --emerald-900: 6 78 59;
+  --canvas: 245 246 247;          /* #F5F6F7 */
+  --surface: 255 255 255;         /* #FFFFFF */
+  --primary: 0 112 242;           /* #0070F2 */
+  --primary-hover: 0 87 210;      /* #0057D2 */
+  --primary-soft: 235 248 255;    /* #EBF8FF */
+  --on-primary: 255 255 255;
+  --attention: 231 101 0;         /* #E76500: íconos, bordes y puntos */
+  --attention-soft: 255 248 214;  /* #FFF8D6 */
+  --attention-strong: 180 79 0;   /* #B44F00: texto */
+  --inverse: 34 53 72;            /* #223548 */
+  --on-inverse: 255 255 255;
+  --toast-bad: 170 8 8;           /* #AA0808: igual en claro y oscuro */
+  --toast-warn: 180 79 0;         /* #B44F00 */
+  --scrim: 19 30 41;
+  --slate-50: 245 246 247;   /* #F5F6F7 */
+  --slate-100: 239 241 242;  /* #EFF1F2: cabecera de tablas */
+  --slate-200: 229 229 229;  /* #E5E5E5: bordes */
+  --slate-300: 217 217 217;  /* #D9D9D9: contenedores y campos */
+  --slate-400: 117 136 156;  /* #75889C */
+  --slate-500: 85 107 130;   /* #556B82: etiquetas y metadatos */
+  --slate-600: 71 94 117;    /* #475E75 */
+  --slate-700: 53 74 95;     /* #354A5F */
+  --slate-800: 34 53 72;     /* #223548 */
+  --slate-900: 19 30 41;     /* #131E29: texto principal */
+  --slate-950: 11 18 25;
+  /* Estados: 50-300 fondos suaves, 500-600 color pleno, 700-900 texto. En oscuro cambian 50-300 y 700-900; 400-600 se comparten. */
+  --red-50: 255 245 245; --red-100: 255 235 235; --red-200: 255 208 208; --red-300: 255 168 168;
+  --red-400: 240 84 84; --red-500: 210 10 10; --red-600: 170 8 8;
+  --red-700: 142 7 7; --red-800: 115 6 6; --red-900: 90 5 5;
+  --amber-50: 255 252 235; --amber-100: 255 248 214; --amber-200: 255 237 179; --amber-300: 255 217 128;
+  --amber-400: 245 158 61; --amber-500: 231 101 0; --amber-600: 195 85 0;
+  --amber-700: 180 79 0; --amber-800: 143 63 0; --amber-900: 107 47 0;
+  --emerald-50: 243 250 245; --emerald-100: 235 245 238; --emerald-200: 205 232 213; --emerald-300: 163 212 177;
+  --emerald-400: 79 165 106; --emerald-500: 48 145 76; --emerald-600: 37 111 58;
+  --emerald-700: 30 91 48; --emerald-800: 24 74 39; --emerald-900: 18 58 31;
 }
 .dark {
   color-scheme: dark;
-  --frame: 13 14 16;
-  --sheet: 22 23 26;
-  --ink: 236 238 242;
-  --on-ink: 13 14 16;
+  --canvas: 18 23 28;             /* #12171C */
+  --surface: 29 35 42;            /* #1D232A */
+  --primary: 77 177 255;          /* #4DB1FF */
+  --primary-hover: 127 198 255;
+  --primary-soft: 28 52 79;       /* #1C344F */
+  --on-primary: 18 23 28;
+  --attention: 255 159 69;
+  --attention-soft: 58 44 18;
+  --attention-strong: 255 180 107;
+  --inverse: 234 236 238;
+  --on-inverse: 18 23 28;
   --scrim: 0 0 0;
-  --slate-50: 29 31 35;
-  --slate-100: 35 38 43;
-  --slate-200: 42 45 51;
-  --slate-300: 59 62 70;
-  --slate-400: 134 139 151;
-  --slate-500: 155 159 171;
-  --slate-600: 180 184 194;
-  --slate-700: 207 210 218;
-  --slate-800: 226 228 234;
-  --slate-900: 236 238 242;
-  --slate-950: 246 247 249;
-  --red-50: 44 28 30; --red-100: 57 30 33; --red-200: 70 33 35; --red-300: 87 37 39;
-  --red-700: 252 165 165; --red-800: 254 202 202; --red-900: 254 226 226;
-  --amber-50: 44 37 25; --amber-100: 58 45 24; --amber-200: 71 53 23; --amber-300: 89 64 22;
-  --amber-700: 252 211 77; --amber-800: 253 230 138; --amber-900: 254 243 199;
-  --emerald-50: 21 39 36; --emerald-100: 21 49 42; --emerald-200: 21 59 49; --emerald-300: 20 72 57;
-  --emerald-700: 110 231 183; --emerald-800: 167 243 208; --emerald-900: 209 250 229;
+  --slate-50: 35 42 49;
+  --slate-100: 41 49 58;
+  --slate-200: 54 65 76;     /* bordes */
+  --slate-300: 69 84 99;
+  --slate-400: 122 139 156;
+  --slate-500: 169 180 190;  /* #A9B4BE */
+  --slate-600: 190 199 207;
+  --slate-700: 210 216 222;
+  --slate-800: 225 229 233;
+  --slate-900: 234 236 238;  /* #EAECEE */
+  --slate-950: 245 246 247;
+  --red-50: 46 23 25; --red-100: 60 26 29; --red-200: 76 30 34; --red-300: 99 37 42;
+  --red-700: 255 138 138; --red-800: 255 179 179; --red-900: 255 214 214;
+  --amber-50: 44 35 18; --amber-100: 58 44 18; --amber-200: 74 56 20; --amber-300: 94 70 23;
+  --amber-700: 255 180 107; --amber-800: 255 207 153; --amber-900: 255 229 199;
+  --emerald-50: 22 38 28; --emerald-100: 26 48 34; --emerald-200: 31 59 41; --emerald-300: 39 80 52;
+  --emerald-700: 143 216 166; --emerald-800: 181 230 195; --emerald-900: 214 242 222;
 }
 /* Texto de estado (tonos 500-600): en oscuro se aclara solo cuando es texto; como fondo de botón conserva el color pleno. */
-.dark .text-red-500, .dark .text-red-600 { color: rgb(248 113 113); }
-.dark .text-amber-500, .dark .text-amber-600 { color: rgb(251 191 36); }
-.dark .text-emerald-600 { color: rgb(52 211 153); }
+.dark .text-red-500, .dark .text-red-600 { color: rgb(255 107 107); }
+.dark .text-amber-500, .dark .text-amber-600 { color: rgb(255 159 69); }
+.dark .text-emerald-500, .dark .text-emerald-600 { color: rgb(93 194 127); }
 
 body {
-  background-color: rgb(var(--frame));
-  color: rgb(var(--ink));
+  background-color: rgb(var(--canvas));
+  color: rgb(var(--slate-900));
 }
 
-/* Campos: fondo de la hoja y texto en tinta, también en oscuro. Con :where no pisan a las utilidades de cada campo. */
+/* Campos: fondo de superficie y texto principal, también en oscuro. Con :where no pisan a las utilidades de cada campo. */
 :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]) {
-  background-color: rgb(var(--sheet));
-  color: rgb(var(--ink));
+  background-color: rgb(var(--surface));
+  color: rgb(var(--slate-900));
+}
+/* Casillas y radios nativos en el azul de la app. */
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: rgb(var(--primary));
 }
 :where(input, textarea)::placeholder {
   color: rgb(var(--slate-400));
@@ -120,7 +139,7 @@ input[type="date"] {
   min-width: 0;
   max-width: 100%;
   height: 2.375rem;
-  background-color: rgb(var(--sheet));
+  background-color: rgb(var(--surface));
   text-align: left;
 }
 input[type="date"]::-webkit-date-and-time-value {
@@ -136,10 +155,10 @@ input[type="date"]::-webkit-date-and-time-value {
   box-shadow: 1px 0 0 rgb(var(--slate-200));
 }
 .tabla-fija-1 td:first-child {
-  background-color: rgb(var(--sheet));
+  background-color: rgb(var(--surface));
 }
 .tabla-fija-1 th:first-child {
-  background-color: rgb(var(--slate-50));
+  background-color: rgb(var(--slate-100));
 }
 .tabla-fija-1 tr[data-inactiva] td:first-child {
   background-color: rgb(var(--slate-50));
@@ -177,13 +196,13 @@ input[type="file"]::file-selector-button {
   margin-right: 0.75rem;
   padding: 0.4rem 0.9rem 0.4rem 2.15rem;
   border: 1px solid rgb(var(--slate-300));
-  border-radius: 0.375rem;
-  background-color: rgb(var(--sheet));
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23566274%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2015V4m0%200L8%208m4-4l4%204%27%2F%3E%3Cpath%20d%3D%27M4%2015v3a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-3%27%2F%3E%3C%2Fsvg%3E");
+  border-radius: 0.5rem;
+  background-color: rgb(var(--surface));
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23556B82%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2015V4m0%200L8%208m4-4l4%204%27%2F%3E%3Cpath%20d%3D%27M4%2015v3a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-3%27%2F%3E%3C%2Fsvg%3E");
   background-repeat: no-repeat;
   background-position: 0.7rem center;
   background-size: 1rem;
-  color: rgb(var(--slate-800));
+  color: rgb(var(--primary));
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -192,8 +211,8 @@ input[type="file"]::file-selector-button {
 }
 @media (hover: hover) and (pointer: fine) {
   input[type="file"]:hover::file-selector-button {
-    border-color: rgb(var(--slate-400));
-    background-color: rgb(var(--slate-50));
+    border-color: rgb(var(--primary));
+    background-color: rgb(var(--primary-soft));
   }
 }
 input[type="file"]:disabled::file-selector-button {
@@ -201,19 +220,32 @@ input[type="file"]:disabled::file-selector-button {
   cursor: not-allowed;
 }
 .dark input[type="file"]::file-selector-button {
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%239b9fab%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2015V4m0%200L8%208m4-4l4%204%27%2F%3E%3Cpath%20d%3D%27M4%2015v3a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-3%27%2F%3E%3C%2Fsvg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23A9B4BE%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2015V4m0%200L8%208m4-4l4%204%27%2F%3E%3Cpath%20d%3D%27M4%2015v3a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-3%27%2F%3E%3C%2Fsvg%3E");
 }
 
-/* Foco visible solo con teclado: anillo en tinta, coherente en toda la app. */
+/* Foco visible solo con teclado: anillo azul, coherente en toda la app. */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid rgb(var(--ink));
+  outline: 2px solid rgb(var(--primary));
   outline-offset: 2px;
+}
+
+/* Cabecera de página Fiori: banda blanca que ocupa todo el ancho del área de trabajo aunque la página esté en un
+   contenedor centrado (max-w-*). El fondo y la línea inferior se extienden con sombras de 100vmax recortadas
+   arriba y abajo por clip-path; el menú lateral (posicionado) queda por encima. */
+.page-band {
+  background-color: rgb(var(--surface));
+  box-shadow: 0 0 0 100vmax rgb(var(--surface)), 0 1px 0 100vmax rgb(var(--slate-300)); /* taste-skill-ignore */
+  clip-path: inset(0 -100vmax -1px);
+}
+/* El primer bloque después de la cabecera no suma su margen superior: el espacio ya lo da la banda (24 px). */
+.page-band + * {
+  margin-top: 0 !important;
 }
 
 /* Brillo de los skeletons de carga: una banda plana que barre (sin degradé). */
 @layer utilities {
   .shimmer-bg {
-    background-color: rgb(var(--sheet) / 0.55);
+    background-color: rgb(var(--surface) / 0.55);
   }
 }
 

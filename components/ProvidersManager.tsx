@@ -94,7 +94,7 @@ export default function ProvidersManager({
             onClick={() => setActiveCategoryId(null)}
             className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
               activeCategoryId === null
-                ? "border-ink bg-ink text-on-ink"
+                ? "border-primary bg-primary-soft text-primary"
                 : "border-slate-300 text-slate-600 hover:bg-slate-50"
             }`}
           >
@@ -109,7 +109,7 @@ export default function ProvidersManager({
                 onClick={() => setActiveCategoryId(c.id)}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
                   activeCategoryId === c.id
-                    ? "border-ink bg-ink text-on-ink"
+                    ? "border-primary bg-primary-soft text-primary"
                     : "border-slate-300 text-slate-600 hover:bg-slate-50"
                 }`}
               >

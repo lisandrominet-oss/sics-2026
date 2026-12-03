@@ -26,7 +26,7 @@ import {
 } from "@/lib/contracts";
 import { IconChevronDown } from "@/components/icons";
 import type { Database } from "@/lib/database.types";
-import { eyebrowClass, filterClass } from "@/lib/ui";
+import { eyebrowClass, filterClass, tabCountClass, tabClass } from "@/lib/ui";
 
 type Contract = Database["public"]["Tables"]["contracts"]["Row"] & {
   provider: { name: string } | null;
@@ -303,7 +303,7 @@ export default function ContractsList({
             {renewalAlerts.map((c) => {
               const days = daysUntil(noticeDeadline(c));
               return (
-                <li key={`ren-${c.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sheet px-3 py-2">
+                <li key={`ren-${c.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
                   <Link href={`/contratos/${c.id}`} className="min-w-0 flex-1 text-slate-800 [overflow-wrap:anywhere] hover:underline">
                     {c.provider?.name ?? "Proveedor"} — fecha límite de renovación{" "}
                     {days < 0 ? `vencida hace ${diasTxt(-days)}` : `en ${diasTxt(days)}`}
@@ -315,7 +315,7 @@ export default function ContractsList({
               );
             })}
             {documentAlerts.map((d) => (
-              <li key={`doc-${d.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sheet px-3 py-2">
+              <li key={`doc-${d.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
                 <Link href={d.contract_id ? `/contratos/${d.contract_id}` : "/contratos"} className="min-w-0 flex-1 text-slate-800 [overflow-wrap:anywhere] hover:underline">
                   {d.file_name} vence el {formatDateOnly(d.expires_at!)}
                 </Link>
@@ -327,7 +327,7 @@ export default function ContractsList({
             {differenceAlerts.map((inst) => {
               const contract = contracts.find((c) => c.id === inst.contract_id);
               return (
-                <li key={`dif-${inst.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sheet px-3 py-2">
+                <li key={`dif-${inst.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
                   <Link href={`/contratos/${inst.contract_id}`} className="min-w-0 flex-1 text-slate-800 [overflow-wrap:anywhere] hover:underline">
                     {contract?.provider?.name ?? "Proveedor"} — cuota {formatDateOnly(inst.period_start)} con diferencia
                   </Link>
@@ -449,14 +449,10 @@ function ViewTab({ href, active, label, count }: { href: string; active: boolean
       href={href}
       aria-current={active ? "page" : undefined}
       scroll={false}
-      className={`-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm transition-colors duration-fast ease-out-expo ${
-        active ? "border-ink font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"
-      }`}
+      className={tabClass(active)}
     >
       {label}
-      <span className="font-normal tabular-nums text-slate-500">
-        {count}
-      </span>
+      <span className={tabCountClass}>{count}</span>
     </Link>
   );
 }

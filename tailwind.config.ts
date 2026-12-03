@@ -18,8 +18,8 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      // Radios de B: md 4 (detalles), lg 6 (controles), xl 8 (tarjetas), 2xl 16 (hoja y menú). Antes: 6, 8, 12, 16.
-      borderRadius: { md: "4px", lg: "6px", xl: "8px", "2xl": "16px" },
+      // Radios Fiori: md 4 (detalles), lg 8 (botones, campos, insignias), xl 12 (tarjetas y paneles), 2xl 16 (hojas en celular).
+      borderRadius: { md: "4px", lg: "8px", xl: "12px", "2xl": "16px" },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
@@ -28,13 +28,16 @@ const config: Config = {
         red: scale("red", SHADES),
         amber: scale("amber", SHADES),
         emerald: scale("emerald", SHADES),
-        // Marco y hoja del rediseño B, tinta y color de marca.
-        frame: v("frame"),
-        sheet: v("sheet"),
-        ink: v("ink"),
-        "on-ink": v("on-ink"),
-        brand: v("brand"),
-        "on-brand": v("on-brand"),
+        // Fiori (Morning/Evening Horizon). Ver app/globals.css.
+        canvas: v("canvas"),
+        surface: v("surface"),
+        primary: { DEFAULT: v("primary"), hover: v("primary-hover"), soft: v("primary-soft") },
+        "on-primary": v("on-primary"),
+        attention: { DEFAULT: v("attention"), soft: v("attention-soft"), strong: v("attention-strong") },
+        inverse: v("inverse"),
+        "on-inverse": v("on-inverse"),
+        "toast-bad": v("toast-bad"),
+        "toast-warn": v("toast-warn"),
         scrim: v("scrim"),
       },
       // Movimiento: curvas y duraciones compartidas para que toda la app se sienta igual.
@@ -55,11 +58,12 @@ const config: Config = {
       transitionProperty: {
         colors: "color, background-color, border-color, text-decoration-color, fill, stroke, scale",
       },
-      // Sin sombras en reposo: soft y lift quedan en `none` hasta retirar sus 3 usos (Card elevated, login). Solo flota lo que flota.
+      // Fiori: tarjetas y tablas con una sombra muy suave (`card`); `pop` solo para lo que flota (menús, diálogos, paneles).
       boxShadow: {
-        soft: "none",
-        lift: "none",
-        pop: "0 8px 24px -4px rgba(16, 26, 43, 0.18), 0 2px 6px rgba(16, 26, 43, 0.08)",
+        soft: "0 2px 8px rgba(19, 30, 41, 0.04)",
+        lift: "0 2px 8px rgba(19, 30, 41, 0.04)",
+        card: "0 2px 8px rgba(19, 30, 41, 0.04)",
+        pop: "0 8px 24px -4px rgba(19, 30, 41, 0.16), 0 2px 6px rgba(19, 30, 41, 0.08)",
       },
       keyframes: {
         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },

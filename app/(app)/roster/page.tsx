@@ -30,8 +30,8 @@ export default async function RosterPage({ searchParams }: { searchParams: { sit
       <PageHeader
         eyebrow="Módulos"
         title="Roster"
+        tabs={<RosterTabs active="calendario" />}
       />
-      <RosterTabs active="calendario" />
     </>
   );
 

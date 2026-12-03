@@ -333,8 +333,7 @@ export default function ObraDetail({
   return (
     <>
       <PageHeader
-        className="mt-4"
-        eyebrow={<span className={numClass}>{[project.code, "Obra"].filter(Boolean).join(" · ")}</span>}
+        breadcrumbs={[{ label: "Obras", href: "/obras" }, { label: <span className={numClass}>{project.code ?? project.name}</span> }]}
         title={project.name}
         description={
           hasPlan
@@ -419,7 +418,7 @@ export default function ObraDetail({
             )}
           </div>
 
-          <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
+          <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-card">
             <div className="hidden grid-cols-[minmax(0,1fr)_11rem_8rem_4rem] gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 md:grid">
               <span>Ítem</span>
               <span>Plazo vigente</span>

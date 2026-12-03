@@ -15,7 +15,7 @@ Circuito de compras interno: SIC (Solicitud Interna de Compras) con roles emisor
 - Typecheck: `npx tsc --noEmit`. **Hoy hay ~83 errores previos** (mayormente `SicActions.tsx`, por tipos de Supabase nullables). Verificar que el cambio **no suma errores nuevos** comparando el conteo (`npx tsc --noEmit | grep -c "error TS"`).
 - Build: `npm run build`, pero ojo: `next.config.js` tiene `ignoreBuildErrors` y `ignoreDuringBuilds`, así que **el build no detecta errores de tipos ni de lint**. El typecheck de arriba es la verificación real.
 - **No hay tests ni config de ESLint** (`next lint` pediría configurarlo): no correrlo.
-- Colores y modo oscuro: por variables CSS (`app/globals.css`, `:root` y `.dark`) mapeadas en `tailwind.config.ts`. La escala `slate` es la neutra de la app (se adapta sola al oscuro); `ink`/`on-ink`, `frame`, `sheet` y `brand` son los tokens del rediseño B. No hay parche generado: no usar colores crudos (hex) en componentes.
+- Colores y modo oscuro: por variables CSS (`app/globals.css`, `:root` y `.dark`) mapeadas en `tailwind.config.ts`. La escala `slate` es la neutra de la app (se adapta sola al oscuro); `canvas`, `surface`, `primary`, `attention`, `inverse` son los tokens Fiori. No usar colores crudos (hex) en componentes.
 - Flujograma: `bash docs/flujograma-sic-src/regenerar.sh` (debe imprimir `PROBLEMAS: 0`; genera el PDF con Chrome headless).
 
 ## Reglas del proyecto
@@ -33,12 +33,12 @@ Circuito de compras interno: SIC (Solicitud Interna de Compras) con roles emisor
 4. Devolución con `/confirmar`.
 
 ## Interfaz
-- Identidad "Hoja enmarcada" (rediseño B): marco tintado (`frame`) con la hoja blanca (`sheet`) encajada, tinta (`ink`) para lo principal y amarillo de marca (`brand`) solo para "esto espera tu acción" y el tramo actual del recorrido. Tipografía IBM Plex Sans (`next/font`). La maqueta de referencia está en `docs/rediseno-b/` y el cierre en `docs/rediseno-b/INFORME-CIERRE.md`.
+- Identidad **SAP Fiori** (Morning Horizon en claro, Evening Horizon en oscuro), solo como estética: sin logo ni nombres de SAP. Barra superior blanca + menú lateral plegable + cabecera de página en banda blanca (`PageHeader`: migas, estado, acciones, datos clave, pestañas) + paneles blancos sobre fondo gris. Azul `primary` para acciones y selección; naranja `attention` (texto en `attention-strong`) solo para "esto espera tu acción" y el tramo actual del recorrido. Tipografía Inter (`next/font`). La identidad anterior ("Hoja enmarcada") queda como historia en `docs/rediseno-b/`.
 - Reglas de diseño (densidad, tablas, anti-patrones e inventario de componentes): ver `DESIGN.md`.
 - La página scrollea como documento: menú y barra superior son `sticky`, no hay paneles con scroll interno.
 - Movimiento con CSS nativo y los tokens de `tailwind.config.ts`; toasts con Sonner (`lib/notify.ts`); componentes de `components/ui/*`. Tailwind 3: no migrar a v4.
 - Sin Motion/GSAP ni librerías nuevas sin consultar a Lisandro, aunque una skill las sugiera.
-- Colores solo por tokens (ver arriba): `slate` (neutros), `red`/`amber`/`emerald` (solo estados) y `ink`, `on-ink`, `frame`, `sheet`, `brand`, `on-brand`, `scrim`. No hay otras paletas: no usar índigo, violeta, celeste ni hex en componentes. La única excepción documentada son los dos fondos de los toasts de error y aviso (`components/ui/AppToaster.tsx`). Sin sombras en reposo: solo `shadow-pop` en lo que flota.
+- Colores solo por tokens (ver arriba y `DESIGN.md`): `slate` (neutros), `red`/`amber`/`emerald` (solo estados) y `canvas`, `surface`, `primary` (+`hover`/`soft`), `on-primary`, `attention` (+`soft`/`strong`), `inverse`, `on-inverse`, `toast-bad`, `toast-warn`, `scrim`. No hay otras paletas ni hex en componentes (el único hex de tema fuera de `globals.css` es `THEME_COLORS` en `lib/theme.ts`). Sombras: `shadow-card` en tarjetas y paneles, `shadow-pop` solo en lo que flota.
 - Táctil: 44 px de alto en celular para controles (`inputClass`, `filterClass`, `Button`); los botones de texto (`variant="link"`) ya suman el área con relleno compensado.
 - Chequeo de estilo (skill `design-taste-frontend`, vive en `~/.agents`, no en el repo): `node ~/.agents/skills/design-taste-frontend/scripts/lint.mjs --app components app` debe dar 0 FAIL. No es ESLint: `next lint` sigue sin usarse.
 - `/presentacion` (skill `presentacion-a4`): las capturas de `_img/` llevan los datos tapados y se regeneran con `node scripts/capturas-presentacion.js`. Las pestañas de Chrome deben medir 1360 px para capturar la versión de compu.

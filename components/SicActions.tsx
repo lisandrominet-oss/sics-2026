@@ -251,7 +251,7 @@ export default function SicActions({
             value={ccProviderId}
             onChange={(e) => setCcProviderId(e.target.value)}
             aria-label="Proveedor con cuenta corriente"
-            className="max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-2 text-sm"
+            className="max-w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm"
           >
             <option value="">Proveedor…</option>
             {currentAccountProviders.map((p) => (
@@ -291,13 +291,13 @@ export default function SicActions({
           onChange={(e) => setDirectAmount(e.target.value)}
           placeholder="Monto ARS *"
           aria-label="Monto de la compra directa en ARS"
-          className="w-40 max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-2 text-sm"
+          className="w-40 max-w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm"
         />
         <select
           value={directProviderId}
           onChange={(e) => setDirectProviderId(e.target.value)}
           aria-label="Proveedor de la compra directa"
-          className="max-w-full rounded-lg border border-slate-300 bg-sheet px-3 py-2 text-sm"
+          className="max-w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm"
         >
           <option value="">Proveedor</option>
           {allProviders.map((p) => (
@@ -662,7 +662,7 @@ export default function SicActions({
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <StatusBadge status={status} />
             {needsMyApproval && (
-              <span className="inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-xs font-medium text-on-brand">Te toca</span>
+              <span className="inline-flex items-center rounded-lg bg-attention-soft px-2.5 py-0.5 text-xs font-semibold text-attention-strong">Te toca</span>
             )}
           </div>
           {menuItems.length > 0 && <Menu items={menuItems} />}
@@ -1307,7 +1307,7 @@ function ObservacionEditor({
       </div>
 
       {confirming ? (
-        <div className="mt-4 rounded-lg border border-amber-300 bg-sheet p-4" role="alertdialog" aria-label="Confirmar cambios">
+        <div className="mt-4 rounded-lg border border-amber-300 bg-surface p-4" role="alertdialog" aria-label="Confirmar cambios">
           <p className="text-sm font-semibold text-slate-900">
             {mode === "edicion" ? "¿Guardar los cambios?" : "¿Reenviar la SIC corregida?"}
           </p>
@@ -1424,7 +1424,7 @@ function ItemReviewPanel({
         {items.map((it, i) => {
           const d = decisions[it.id];
           return (
-            <div key={it.id} className="rounded-lg border border-slate-200 bg-sheet p-3">
+            <div key={it.id} className="rounded-lg border border-slate-200 bg-surface p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-slate-800">
                   <span className="text-slate-400">{i + 1}.</span> {it.description}{" "}
@@ -1437,7 +1437,7 @@ function ItemReviewPanel({
                       type="button"
                       onClick={() => setDecisions({ ...decisions, [it.id]: k })}
                       className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
-                        d === k ? DECISION_STYLES[k].active : "border-slate-300 bg-sheet text-slate-600 hover:bg-slate-50"
+                        d === k ? DECISION_STYLES[k].active : "border-slate-300 bg-surface text-slate-600 hover:bg-slate-50"
                       }`}
                     >
                       {DECISION_STYLES[k].label}
@@ -1513,7 +1513,7 @@ function Btn({
 
 // Campo chico de cantidad dentro de una tabla (recepción, faltante).
 const qtyInputClass =
-  "min-h-11 w-20 rounded-md border border-slate-300 bg-sheet px-2 py-1 text-right text-sm tabular-nums sm:min-h-8";
+  "min-h-11 w-20 rounded-md border border-slate-300 bg-surface px-2 py-1 text-right text-sm tabular-nums sm:min-h-8";
 
 // Comentario: placeholder de una palabra. `showAudience` suma un ojo: lo que se escribe lo lee el taller en el historial.
 function CommentField({

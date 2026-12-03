@@ -43,7 +43,7 @@ export default function Hoja10Cierre({ total }: { total: number }) {
           </ul>
         </Aparece>
       </div>
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center bg-ink px-[3.2rem] py-[2.6rem] text-center">
+      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center bg-inverse px-[3.2rem] py-[2.6rem] text-center">
         <img src="/brand/logo-completo-negativo.svg" alt="Servicios Industriales" className="h-[4.4rem] w-auto" />
         <p className="mt-[1rem] text-[1.9rem] text-slate-300">SICS 2026 · Sistema de compras</p>
       </div>

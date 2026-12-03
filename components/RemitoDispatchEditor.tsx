@@ -438,7 +438,7 @@ function PhotoBlock({
               aria-label="Quitar foto"
               className="absolute -right-3 -top-3 flex h-11 w-11 items-start justify-end sm:-right-2 sm:-top-2 sm:h-6 sm:w-6"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-on-ink">×</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-inverse text-xs text-on-inverse">×</span>
             </button>
           </div>
         ))}

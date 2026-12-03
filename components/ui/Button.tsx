@@ -5,17 +5,18 @@ import Spinner from "./Spinner";
 export type ButtonVariant = "primary" | "secondary" | "danger" | "danger-outline" | "warning" | "ghost" | "link" | "link-danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
-// Sin sombra: la estética (sombras, bordes) se decide en un solo lugar más adelante. La presión al tocar (clase `press`) está en globals.css.
+// Botones Fiori: primario azul lleno (uno por zona), secundario blanco con borde y texto azul, transparente y enlace en azul.
+// La presión al tocar (clase `press`) está en globals.css.
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-on-ink hover:bg-slate-800",
-  secondary: "border border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-300",
-  // Rojo y ámbar suaves: el color dice "ojo" sin gritar; la acción principal sigue siendo la de tinta.
-  danger: "bg-red-100 text-red-800 hover:bg-red-200",
-  "danger-outline": "border border-red-200 bg-sheet text-red-700 hover:bg-red-50",
-  warning: "bg-amber-100 text-amber-900 hover:bg-amber-200",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-  link: "text-slate-900 underline underline-offset-2 hover:no-underline",
-  "link-danger": "text-red-600 hover:underline",
+  primary: "border border-primary bg-primary text-on-primary hover:border-primary-hover hover:bg-primary-hover",
+  secondary: "border border-slate-300 bg-surface text-primary hover:border-primary hover:bg-primary-soft",
+  // Rojo y ámbar suaves: el color dice "ojo" sin gritar; la acción principal sigue siendo la azul.
+  danger: "border border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100",
+  "danger-outline": "border border-red-300 bg-surface text-red-700 hover:bg-red-50",
+  warning: "border border-amber-300 bg-attention-soft text-attention-strong hover:bg-amber-200",
+  ghost: "border border-transparent text-primary hover:bg-primary-soft",
+  link: "text-primary hover:text-primary-hover hover:underline underline-offset-2",
+  "link-danger": "text-red-700 hover:underline underline-offset-2",
 };
 
 const SIZES: Record<ButtonSize, string> = {

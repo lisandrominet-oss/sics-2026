@@ -1,73 +1,63 @@
-# DESIGN.md — Sistema de Diseño del ERP
+# DESIGN.md — Sistema de diseño de SICS (SAP Fiori · Morning/Evening Horizon)
 
-> Adaptado al sistema real de SICS ("Hoja enmarcada", rediseño B). Los valores salen de `app/globals.css` y `tailwind.config.ts`; si cambian ahí, se actualizan acá. Lo que el texto original pedía y todavía no está aplicado figura en la sección 8.
+SICS usa la estética y la arquitectura de **SAP Fiori** (tema Morning Horizon en claro, Evening Horizon en oscuro).
+Es inspiración: sin logo ni nombres de SAP. La marca es la de Servicios Industriales (isotipo en la barra superior).
 
-## 1. Dirección Estética
-- **Estilo:** Técnico corporativo de alta densidad (inspirado en ERPs empresariales clásicos y modernos).
-- **Principio rector:** La jerarquía visual proviene de la tipografía, la alineación en cuadrícula y el espacio funcional, no de cajas ni decoraciones.
-- **Objetivo por pantalla:** Cada vista debe responder su pregunta o tarea operativa principal en menos de 10 segundos.
+## 1. Dirección
+- ERP denso y sobrio: la jerarquía la dan la tipografía, la grilla y los paneles, no la decoración.
+- Cada pantalla responde su pregunta principal en menos de 10 segundos.
+- Fondo gris claro (`canvas`) con paneles blancos (`surface`) encima. Azul (`primary`) solo para acciones, selección y enlaces.
 
 ## 2. Tipografía
-- **Principal (UI y formularios):** IBM Plex Sans, cargada con `next/font` en `app/layout.tsx` (pesos 400, 500, 600; variable `--font-sans`).
-- **Cifras, SKUs, códigos contables, fechas y montos:** `tabular-nums` para alinear columnas numéricas. Fuente monoespaciada (IBM Plex Mono): **pendiente**, ver sección 8.
-- **Prohibidas (NUNCA usar):** Inter, Roboto, Open Sans, Lato, Arial. (`system-ui` queda hoy solo como respaldo de carga en `tailwind.config.ts`; ver sección 8.)
+- **Inter** (`next/font`, variable `--font-sans`), pesos 400/500/600/700. Sin fuente mono: cifras con `tabular-nums` (`numClass`).
+- Texto base 14 px (`text-sm`); tablas 13 px; títulos de página 20 px bold; títulos de panel 15 px semibold.
+- Sentence case siempre (sin MAYÚSCULAS sostenidas).
 
-## 3. Paleta de Color (Variables CSS)
-Un solo color dominante y un solo color de acento, más neutros para superficies y bordes. Las variables viven en `app/globals.css` (`:root` claro y `.dark` oscuro) y se usan **solo como clases de Tailwind**: nunca hex en componentes.
+## 3. Color (variables en `app/globals.css`, mapeadas en `tailwind.config.ts`)
+Los colores se definen **solo** en `app/globals.css` (y el color de la barra del navegador en `THEME_COLORS`, `lib/theme.ts`). Nada de hex en componentes.
 
-| Rol | Token (clase) | Claro | Oscuro |
+| Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| Fondo general (canvas) | `frame` | `#E8ECF2` | `#0D0E10` |
-| Superficie (tablas, paneles, hoja) | `sheet` | `#FFFFFF` | `#16171A` |
-| Borde fino 1px | `slate-200` | `#DFE4EB` | `#2A2D33` |
-| Dominante (texto principal, barra, navegación) | `ink` / `on-ink` | `#101A2B` | `#ECEEF2` |
-| Acento | `brand` / `on-brand` | `#F5C400` | `#F5C400` |
+| `canvas` | #F5F6F7 | #12171C | Fondo de la app |
+| `surface` | #FFFFFF | #1D232A | Paneles, tablas, barra superior, menú, cabecera de página |
+| `primary` (+`hover`, `soft`) | #0070F2 / #0057D2 / #EBF8FF | #4DB1FF / … / #1C344F | Botón primario, pestaña activa, enlaces, ítem de menú activo, fila seleccionada |
+| `on-primary` | #FFFFFF | #12171C | Texto sobre `primary` |
+| `attention` (+`soft`, `strong`) | #E76500 / #FFF8D6 / #B44F00 | … | "Espera tu acción", tramo actual del recorrido. **Texto siempre en `attention-strong`** (contraste) |
+| `inverse` / `on-inverse` | #223548 / blanco | claro / oscuro | Objetos oscuros: avisos (toasts), bisel del celular en la presentación |
+| `toast-bad`, `toast-warn` | #AA0808, #B44F00 | iguales | Fondo de avisos de error y advertencia |
+| `scrim` | #131E29 | negro | Velo detrás de diálogos y del menú en celular |
+| `slate-*` | 50 #F5F6F7 · 100 #EFF1F2 · 200 #E5E5E5 · 300 #D9D9D9 · 500 #556B82 · 900 #131E29 | invertida | Escala neutra: texto, bordes, cabecera de tabla (100) |
 
-- **Acento `brand` (amarillo):** solo para "esto espera tu acción" y el tramo actual del recorrido. No es decoración ni color de botón por defecto.
-- **Neutros:** la escala `slate` es la neutra de la app (se adapta sola al oscuro).
-- **Velo de modales:** `scrim`.
+### Estados (nunca como decoración)
+- Positivo `emerald` (texto #256F3A sobre #EBF5EE), crítico `amber` (#B44F00 sobre #FFF8D6), negativo `red` (#AA0808 sobre #FFEBEB), información `primary`.
+- Insignias con `Badge` (`success`, `warning`, `danger`, `info`, `neutral`, `muted`, `critical`).
 
-### Colores Semánticos (Prohibido usarlos como decoración)
-- **Éxito** (objetivo cumplido / aprobado / conciliado): `emerald` (texto `emerald-600` `#059669`).
-- **Atención** (requiere atención / pendiente): `amber` (texto `amber-600` `#D97706`).
-- **Error** (problema / bloqueo / error crítico): `red` (texto `red-600` `#DC2626`).
-- **Info** (estado neutro / en proceso): `slate`. No hay azul informativo: la app no tiene paleta azul (ver sección 8).
+## 4. Forma, densidad y superficies
+- Radios: `rounded-lg` 8 px (botones, campos, insignias), `rounded-xl` 12 px (tarjetas y paneles), `rounded-md` 4 px (detalles).
+- Sombras: `shadow-card` (0 2px 8px rgba(19,30,41,.04)) en tarjetas y paneles; `shadow-pop` solo en lo que flota (menús, diálogos, paneles laterales).
+- Ritmo de 4/8 px; bordes de 1 px (`slate-200`, `slate-300` en contenedores y campos).
+- Táctil: 44 px de alto en celular para controles (`inputClass`, `filterClass`, `Button`).
 
-Única excepción documentada a "sin hex": los dos fondos de los toasts de error y aviso en `components/ui/AppToaster.tsx`.
+## 5. Arquitectura de pantalla (floorplan)
+1. **Barra superior** (`AppShell`): blanca, 48 px, fija. Isotipo + "Servicios Industriales · Compras", búsqueda de SIC (va al Tablero con `?q=`), "Ver como" (solo admin), notificaciones y menú de usuario (Preferencias, Cerrar sesión).
+2. **Menú lateral**: blanco, 240 px, plegable a íconos (preferencia en `localStorage`, `sc_nav_collapsed`); drawer en celular. Las condiciones de cada ítem (rol, módulos, `showObras`) son las de siempre: el menú oculta enlaces, no controla acceso.
+3. **Cabecera de página** (`PageHeader`): banda blanca de borde a borde (`.page-band`), primer elemento de la página. Migas (`breadcrumbs`), título + `status`, `description` (datos), acciones a la derecha (1 primaria + secundarias), `content` (datos clave, recorrido: página de objeto) y `tabs` al pie.
+4. **Área de trabajo**: fondo `canvas`, relleno 24 px, paneles separados 16 px. La página scrollea como documento (sin paneles con scroll interno, salvo tablas anchas en horizontal).
 
-## 4. Espaciado, Densidad y Superficies
-- **Ritmo geométrico:** Escala estricta en múltiplos de `4px` y `8px` (`4, 8, 12, 16, 24, 32px`).
-- **Bordes y elevación:** Bordes finos (`1px solid`) en lugar de sombras difuminadas. Sin sombras en reposo: solo `shadow-pop` en lo que flota (menús, popovers, toasts).
-- **Radios actuales** (`tailwind.config.ts`): `rounded-md` 4px (detalles), `rounded-lg` 6px (botones e inputs), `rounded-xl` 8px (tarjetas), `rounded-2xl` 16px (hoja y menú). El objetivo de 2–4px en controles está en la sección 8.
-- **Tablas de alta densidad:** Filas compactas, encabezados fijos, alineación a la derecha para importes y códigos con `tabular-nums`.
-- **Táctil:** 44px de alto en celular para controles (`inputClass`, `filterClass`, `Button`).
+## 6. Inventario (usar siempre estos; lo que falte se agrega acá, no en una pantalla)
+- `components/ui/*`: `Button`/`buttonClass` (primary, secondary, ghost, link, danger, danger-outline, warning), `Badge`, `Card`/`cardClass`, `TableCard`, `PageHeader`, `Modal`, `Menu`, `InfoTip`, `InfoItem`, `Field`, `EmptyState`, `Skeleton`/`LoadingFrame`, `Pagination`, `Recorrido`, `Avance`, `AppToaster` (Sonner, `lib/notify.ts`), `useConfirm`.
+- `lib/ui.ts`: `inputClass`, `inputCompactClass`, `filterClass`, `labelClass`, `eyebrowClass`, `numClass`, `tabListClass`/`tabClass`/`tabCountClass` (pestañas), `segmentClass` (filtro segmentado), `tableClass`/`theadClass`/`thClass`/`tdClass`/`trClass`/`numCellClass` (tablas).
+- Tablas: cabecera `bg-slate-100` 13 px, importes a la derecha con cifras tabulares, filas con línea `slate-200` y resaltado al pasar el mouse. `.tabla-fija-1` fija la primera columna en celular.
+- Los `loading.tsx` usan `HeaderSkeleton` (misma banda que `PageHeader`) y paneles con `shadow-card`.
 
-## 5. Arquitectura de Pantallas (Zoned Layout)
-- **Zona superior:** Barra de contexto, acciones principales y resumen ejecutivo (máximo 1 a 3 KPIs críticos).
-- **Zona media:** Análisis, filtros avanzados o flujo de trabajo principal.
-- **Zona inferior:** Tabla operativa de detalle con paginación y acciones por lote.
+## 7. Prohibido
+- Hex o paletas fuera de los tokens (índigo, violeta, celeste sueltos); degradados decorativos; fondos oscuros por defecto.
+- Sombras pesadas o en todo; botones primarios múltiples en la misma zona.
+- Texto de relleno que explica la pantalla (una aclaración va en `info`).
+- Estilos de botón, campo o pestaña duplicados en una pantalla: se usan los del inventario.
+- Motion/GSAP o librerías nuevas sin consultar a Lisandro. Tailwind 3 (no migrar a v4).
 
-La página scrollea como documento: menú y barra superior son `sticky`, sin paneles con scroll interno.
-
-## 6. Inventario de Componentes Reutilizables
-- **Botones:** `components/ui/Button.tsx` (incluye `variant="link"` con área táctil compensada).
-- **Inputs y Formularios:** `lib/ui.ts` (`inputClass`, `filterClass`, `eyebrowClass`), `components/ui/Field.tsx`, `components/ui/ArticleCombobox.tsx`, `components/ui/EmployeePicker.tsx`, `components/ui/FileDropzone.tsx`.
-- **Tablas / DataGrid:** no hay DataGrid común; las tablas son inline por pantalla (ej. `components/UsersTable.tsx`, `components/CatalogManager.tsx`). Apoyos: `components/ui/Pagination.tsx`, `components/ui/Avance.tsx` (barras de avance en vez de frases).
-- **Modales / Drawers / Menús:** `components/ui/Modal.tsx`, `components/ui/Menu.tsx` (menú ⋯ de acciones secundarias), `components/ui/PromptDialog.tsx`, `components/ui/ConfirmProvider.tsx` (`useConfirm`).
-- **Otros:** `Card`, `Badge`, `Skeleton`, `EmptyState`, `PageHeader`, `InfoTip`, `InfoItem`, `Recorrido`, `Spinner`, `LoadingFrame` (todos en `components/ui/`). Toasts con Sonner vía `lib/notify.ts`.
-
-## 7. Patrones Prohibidos ("Anti-Slop")
-- CERO degradados púrpuras, índigo o fondos brillantes sobre blanco.
-- CERO cuadrículas genéricas de "tres tarjetas redondeadas con íconos de colores".
-- CERO sombras suaves genéricas (`0.1-opacity drop shadows`) en todos los contenedores.
-- CERO texto de relleno (`Lorem ipsum` o `"Feature 1 / Feature 2"`).
-- CERO creación de estilos duplicados para botones o inputs ya existentes.
-
-## 8. Pendiente de decidir
-Diferencias entre la versión original de este documento y lo que hoy está en el código. No se aplican hasta que Lisandro lo apruebe:
-1. **Acento azul corporativo** en vez del amarillo `brand`. (`app/globals.css` ya aclara que tinta y amarillo son provisorios hasta tener el azul exacto de la indumentaria.) Implica también revisar la regla de CLAUDE.md que prohíbe azules.
-2. **Radios de 2–4px** en botones e inputs (hoy 6px) y 0–4px en contenedores de datos (hoy 8px tarjetas, 16px hoja).
-3. **Fuente monoespaciada** (IBM Plex Mono) para montos, códigos y fechas.
-4. **Quitar `system-ui`** del respaldo de `fontFamily.sans` en `tailwind.config.ts`.
-5. **Estado "info" azul** como color semántico propio.
-6. **DataGrid común** (encabezados fijos, importes a la derecha, paginación y acciones por lote) en lugar de tablas inline.
+## 8. Pendiente
+- Regenerar las capturas de `/presentacion` (`node scripts/capturas-presentacion.js`, necesita sesión).
+- Pestañas de Contratos y Personal: hoy van dentro del contenido (debajo de la cabecera); podrían subir a la banda.
+- Tabla compartida (DataTable) si aparecen más listados iguales.

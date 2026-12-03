@@ -20,7 +20,7 @@ export default function Avance({
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
-        <span className={cn("block h-full rounded-full", completo ? "bg-emerald-600" : "bg-ink")} style={{ width: `${pct}%` }} />
+        <span className={cn("block h-full rounded-full", completo ? "bg-emerald-600" : "bg-primary")} style={{ width: `${pct}%` }} />
       </span>
       <span className={cn(numClass, "text-xs", completo ? "text-emerald-700" : "text-slate-600")}>
         {hecho}/{esperado}

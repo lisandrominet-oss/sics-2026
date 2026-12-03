@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CAN, type RemitoRole } from "@/lib/remitos";
+import { tabClass, tabListClass } from "@/lib/ui";
 
 export type RemitosTabKey = "despachos" | "nuevo" | "items" | "calidad";
 
@@ -13,7 +14,7 @@ export default function RemitosTabs({ active, role }: { active: RemitosTabKey | 
   ] as const;
 
   return (
-    <nav aria-label="Remitos" className="mt-6 flex gap-6 overflow-x-auto border-b border-slate-200">
+    <nav aria-label="Remitos" className={`${tabListClass} border-b-0`}>
       {tabs
         .filter((t) => t.show)
         .map((t) => (
@@ -21,9 +22,7 @@ export default function RemitosTabs({ active, role }: { active: RemitosTabKey | 
             key={t.key}
             href={t.href}
             aria-current={t.key === active ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 pb-3 text-sm transition-colors duration-fast ease-out-expo ${
-              t.key === active ? "border-ink font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"
-            }`}
+            className={tabClass(t.key === active)}
           >
             {t.label}
           </Link>

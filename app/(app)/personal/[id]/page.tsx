@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import EmployeeDetail from "@/components/EmployeeDetail";
-import { IconArrowLeft } from "@/components/icons";
 import { hasModule } from "@/lib/modules";
 import { fetchSuggestions } from "@/lib/employeesData";
 
@@ -42,10 +40,6 @@ export default async function EmpleadoPage({ params }: { params: { id: string } 
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href="/personal" className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
-        <IconArrowLeft />
-        Personal
-      </Link>
       <EmployeeDetail
         employee={employee}
         events={events ?? []}

@@ -2,6 +2,10 @@ export type ThemeChoice = "light" | "dark" | "auto";
 
 export const THEME_STORAGE_KEY = "sc_theme";
 
+// Color de la barra de estado del navegador móvil: el de la barra superior de la app (superficie Fiori).
+// Único lugar con hex de tema fuera de app/globals.css.
+export const THEME_COLORS = { light: "#ffffff", dark: "#1d232a" } as const;
+
 export function getStoredTheme(): ThemeChoice {
   try {
     const v = localStorage.getItem(THEME_STORAGE_KEY);
@@ -18,7 +22,7 @@ export function applyTheme(choice: ThemeChoice) {
   // Barra de estado del navegador móvil: sigue el tema de la app, no solo el del sistema (viewport en app/layout.tsx).
   document
     .querySelectorAll('meta[name="theme-color"]')
-    .forEach((m) => m.setAttribute("content", dark ? "#0d0e10" : "#e8ecf2"));
+    .forEach((m) => m.setAttribute("content", dark ? THEME_COLORS.dark : THEME_COLORS.light));
 }
 
 export function setStoredTheme(choice: ThemeChoice) {

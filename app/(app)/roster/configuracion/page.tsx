@@ -38,8 +38,7 @@ export default async function RosterConfiguracionPage({ searchParams }: { search
 
   return (
     <div className="mx-auto max-w-[96rem]">
-      <PageHeader eyebrow="Módulos" title="Roster" />
-      <RosterTabs active="configuracion" />
+      <PageHeader eyebrow="Módulos" title="Roster" tabs={<RosterTabs active="configuracion" />} />
       <div className="mt-6 max-w-4xl">
         <RosterConfig
           sites={sites.data ?? []}

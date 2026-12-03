@@ -22,8 +22,8 @@ export default async function RemitoItemsPage() {
         eyebrow="Remitos y Despachos"
         title="Ítems y liberación de Calidad"
         info="Solo los ítems aprobados por Calidad pueden cargarse en un camión."
+        tabs={<RemitosTabs active="items" role={role} />}
       />
-      <RemitosTabs active="items" role={role} />
       <RemitoItemsManager items={(data ?? []).map(normItem)} role={role} />
     </div>
   );

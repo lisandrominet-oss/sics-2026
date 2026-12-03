@@ -9,6 +9,7 @@ import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import InfoItem from "@/components/ui/InfoItem";
 import Modal from "@/components/ui/Modal";
+import PageHeader from "@/components/ui/PageHeader";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import EmployeeForm from "@/components/EmployeeForm";
 import { notify } from "@/lib/notify";
@@ -153,41 +154,42 @@ export default function EmployeeDetail({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-balance text-2xl font-semibold tracking-tight text-slate-900 [overflow-wrap:anywhere]">{employeeName(employee)}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge tone={EMPLOYEE_STATUS_TONES[status] ?? "neutral"} dot>
-              {EMPLOYEE_STATUS_LABELS[status] ?? employee.status}
-            </Badge>
-            {employee.termination_date && <span className="text-sm text-slate-500">Baja el {formatDateOnly(employee.termination_date)}</span>}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => setEditing(true)} disabled={busy}>
-            Editar
-          </Button>
-          {status === "activo" && (
-            <Button variant="secondary" onClick={startLicense} disabled={busy}>
-              Iniciar licencia
+      <PageHeader
+        breadcrumbs={[{ label: "Personal", href: "/personal" }, { label: employeeName(employee) }]}
+        title={employeeName(employee)}
+        status={
+          <Badge tone={EMPLOYEE_STATUS_TONES[status] ?? "neutral"} dot>
+            {EMPLOYEE_STATUS_LABELS[status] ?? employee.status}
+          </Badge>
+        }
+        description={employee.termination_date ? `Baja el ${formatDateOnly(employee.termination_date)}` : undefined}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setEditing(true)} disabled={busy}>
+              Editar
             </Button>
-          )}
-          {status === "licencia" && (
-            <Button variant="secondary" onClick={endLicense} disabled={busy}>
-              Terminar licencia
-            </Button>
-          )}
-          {status !== "baja" ? (
-            <Button variant="danger-outline" onClick={() => setBajaOpen(true)} disabled={busy}>
-              Dar de baja
-            </Button>
-          ) : (
-            <Button onClick={reactivate} disabled={busy}>
-              Reactivar
-            </Button>
-          )}
-        </div>
-      </div>
+            {status === "activo" && (
+              <Button variant="secondary" onClick={startLicense} disabled={busy}>
+                Iniciar licencia
+              </Button>
+            )}
+            {status === "licencia" && (
+              <Button variant="secondary" onClick={endLicense} disabled={busy}>
+                Terminar licencia
+              </Button>
+            )}
+            {status !== "baja" ? (
+              <Button variant="danger-outline" onClick={() => setBajaOpen(true)} disabled={busy}>
+                Dar de baja
+              </Button>
+            ) : (
+              <Button onClick={reactivate} disabled={busy}>
+                Reactivar
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <Card title="Datos del legajo">
         <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">

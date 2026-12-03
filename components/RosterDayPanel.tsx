@@ -73,7 +73,7 @@ export default function RosterDayPanel({
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 pb-2 text-sm font-semibold ${tab === t.key ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+            className={`-mb-px border-b-2 pb-2 text-sm font-semibold ${tab === t.key ? "border-primary text-primary" : "border-transparent text-slate-600 hover:text-primary"}`}
           >
             {t.label}
           </button>

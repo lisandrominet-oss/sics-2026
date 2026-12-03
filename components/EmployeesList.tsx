@@ -20,7 +20,7 @@ import {
   type EmployeeStatus,
   type EmployeeWithPlant,
 } from "@/lib/employees";
-import { inputClass, filterClass } from "@/lib/ui";
+import { inputClass, filterClass, tabCountClass, tabClass } from "@/lib/ui";
 
 type Plant = { id: string; name: string; prefix: string };
 type View = "activos" | "bajas";
@@ -224,14 +224,10 @@ function ViewTab({ active, label, count, onClick }: { active: boolean; label: st
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm transition-colors duration-fast ease-out-expo ${
-        active ? "border-ink font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"
-      }`}
+      className={tabClass(active)}
     >
       {label}
-      <span className="font-normal tabular-nums text-slate-500">
-        {count}
-      </span>
+      <span className={tabCountClass}>{count}</span>
     </button>
   );
 }

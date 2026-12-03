@@ -112,9 +112,9 @@ export function cellStyle(state: string, shift: string | null): { code: string; 
       return { code: "F", className: "border border-transparent font-normal text-slate-400" };
     case "viaje_subida":
     case "viaje_bajada":
-      return { code: state === "viaje_subida" ? "↑" : "↓", className: "border border-transparent bg-brand/40 text-slate-900" };
+      return { code: state === "viaje_subida" ? "↑" : "↓", className: "border border-transparent bg-attention-soft text-attention-strong" };
     case "vacaciones":
-      return { code: "V", className: "border border-slate-400 bg-sheet text-slate-900" };
+      return { code: "V", className: "border border-slate-400 bg-surface text-slate-900" };
     case "licencia":
       return { code: "L", className: "border border-slate-300 bg-slate-100 text-slate-900" };
     case "enfermedad":
@@ -122,9 +122,9 @@ export function cellStyle(state: string, shift: string | null): { code: string; 
     case "ausencia":
       return { code: "A", className: "border border-transparent bg-red-50 text-red-700" };
     case "bajada_anticipada":
-      return { code: "B!", className: "border border-ink bg-brand text-on-brand" };
+      return { code: "B!", className: "border border-attention bg-attention-soft font-semibold text-attention-strong" };
     case "subida_demorada":
-      return { code: "S!", className: "border border-ink bg-brand text-on-brand" };
+      return { code: "S!", className: "border border-attention bg-attention-soft font-semibold text-attention-strong" };
     case "capacitacion":
       return { code: "C", className: "border border-dashed border-slate-400 text-slate-900" };
     case "suspension":

@@ -109,7 +109,7 @@ export default function RemitoItemsManager({ items, role }: { items: RemitoItem[
         ) : (
           <table className="w-full min-w-[820px] text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-100 text-left text-[13px] text-slate-600">
                 <th className="px-4 py-3 font-medium">Código</th>
                 <th className="px-4 py-3 font-medium">Descripción</th>
                 <th className="px-4 py-3 font-medium">Rubro</th>

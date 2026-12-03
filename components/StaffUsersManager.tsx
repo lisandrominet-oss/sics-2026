@@ -51,7 +51,7 @@ export default function StaffUsersManager({
           <EmptyState title="No hay usuarios para mostrar" className="!border-0 py-8" />
         ) : (
           <table className="tabla-fija-1 w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
+            <thead className="bg-slate-100 text-[13px] text-slate-600">
               <tr>
                 <th className="px-4 py-3 font-medium">Usuario</th>
                 <th className="px-4 py-3 font-medium">Rol</th>

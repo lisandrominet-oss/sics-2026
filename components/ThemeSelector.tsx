@@ -35,8 +35,8 @@ export default function ThemeSelector() {
             onClick={() => choose(o.value)}
             className={`flex flex-col items-start gap-1 rounded-xl border px-4 py-3 text-left transition-colors ${
               active
-                ? "border-ink bg-slate-100 text-slate-900"
-                : "border-slate-200 bg-sheet text-slate-700 hover:bg-slate-50"
+                ? "border-primary bg-primary-soft text-primary"
+                : "border-slate-200 bg-surface text-slate-700 hover:bg-slate-50"
             }`}
           >
             <span className="flex items-center gap-2 text-sm font-semibold">

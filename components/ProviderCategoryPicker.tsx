@@ -54,7 +54,7 @@ export default function ProviderCategoryPicker({
               onClick={() => onToggle(c.id)}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                 selected.includes(c.id)
-                  ? "border-ink bg-ink text-on-ink"
+                  ? "border-primary bg-primary-soft text-primary"
                   : "border-slate-300 text-slate-600 hover:bg-slate-50"
               }`}
             >

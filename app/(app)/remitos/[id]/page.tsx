@@ -76,8 +76,8 @@ export default async function RemitoDetailPage({ params }: { params: { id: strin
         <PageHeader
           eyebrow="Remitos y Despachos"
           title={<>Despacho en borrador <Badge tone={STATUS_TONES.borrador} dot className="ml-2 align-middle">{STATUS_LABELS.borrador}</Badge></>}
+          tabs={<RemitosTabs active={null} role={role} />}
         />
-        <RemitosTabs active={null} role={role} />
         <RemitoDispatchEditor
           projects={projects.filter((p) => p.active || p.id === dispatch.project_id)}
           items={Array.from(merged.values())}
@@ -105,8 +105,8 @@ export default async function RemitoDetailPage({ params }: { params: { id: strin
             </div>
           )
         }
+        tabs={<RemitosTabs active={null} role={role} />}
       />
-      <RemitosTabs active={null} role={role} />
 
       <div className="mt-5 space-y-6">
         <Card title="Cabecera">
@@ -132,7 +132,7 @@ export default async function RemitoDetailPage({ params }: { params: { id: strin
           <div className="-mx-5 overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-100 text-left text-[13px] text-slate-600">
                 <th className="px-4 py-2 font-medium">Código</th>
                 <th className="px-4 py-2 font-medium">Descripción</th>
                 <th className="px-4 py-2 text-right font-medium">Cant.</th>

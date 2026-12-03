@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import ContractDetail from "@/components/ContractDetail";
-import { IconArrowLeft } from "@/components/icons";
 import { hasModule } from "@/lib/modules";
 
 export const dynamic = "force-dynamic";
@@ -121,15 +119,7 @@ export default async function ContratoDetailPage({ params }: { params: { id: str
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Link
-        href="/contratos"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <IconArrowLeft />
-        Volver a Contratos
-      </Link>
-
-      <div className="mt-4">
+      <div>
         <ContractDetail
           contract={contract}
           items={items ?? []}

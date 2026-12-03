@@ -40,8 +40,8 @@ export default async function RosterHorasPage({ searchParams }: { searchParams: 
       <PageHeader
         eyebrow="Módulos"
         title="Roster"
+        tabs={<RosterTabs active="horas" />}
       />
-      <RosterTabs active="horas" />
       <div className="mt-6">
         <RosterHours sites={sites ?? []} siteId={siteId} from={from} to={to} today={today} rows={rows} costs={costs} closures={closures.data ?? []} />
       </div>

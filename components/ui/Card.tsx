@@ -5,7 +5,7 @@ import InfoTip from "./InfoTip";
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
   /** Relleno interior. `none` para tarjetas que contienen tablas o listas a ras del borde. */
   padding?: "none" | "md" | "lg";
-  /** Borde reforzado (tarjetas destacadas, como los totales del Tablero). Sin sombra: solo flota lo que flota. */
+  /** Borde reforzado (tarjetas destacadas, como los totales del Tablero). */
   elevated?: boolean;
   /** Resalta borde y fondo al pasar el mouse (para tarjetas clicables). */
   interactive?: boolean;
@@ -27,7 +27,8 @@ export function cardClass({
   elevated?: boolean;
   className?: string;
 } = {}) {
-  return cn("rounded-xl border bg-sheet", elevated ? "border-slate-300" : "border-slate-200", PADDING[padding], className);
+  // Fiori: superficie blanca, borde sutil, radio 12 px y sombra muy suave.
+  return cn("rounded-xl border bg-surface shadow-card", elevated ? "border-slate-300" : "border-slate-200", PADDING[padding], className);
 }
 
 export default function Card({
@@ -45,7 +46,7 @@ export default function Card({
       className={cn(
         cardClass({ padding, elevated }),
         interactive &&
-          "cursor-pointer transition-colors duration-base hover:border-slate-300 hover:bg-slate-50",
+          "cursor-pointer transition-colors duration-base hover:border-primary/60",
         className
       )}
       {...rest}

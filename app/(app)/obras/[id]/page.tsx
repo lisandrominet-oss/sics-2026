@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { CAN_CREATE_SIC, effectiveRole, type SicStatus } from "@/lib/constants";
 import { OBRA_NODE_COLUMNS, type ObraAccess, type ObraNode } from "@/lib/obras";
 import ObraDetail, { type ObraChange, type ObraSic } from "@/components/obras/ObraDetail";
-import { IconArrowLeft } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -65,10 +63,6 @@ export default async function ObraPage({ params }: { params: { id: string } }) {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href="/obras" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 lg:min-h-0">
-        <IconArrowLeft />
-        Obras
-      </Link>
       <ObraDetail
         project={project}
         nodes={nodes}

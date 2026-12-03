@@ -148,12 +148,12 @@ export default function SicsList({
   return (
     <div>
       {canExport && selected.size > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-primary-soft px-4 py-2.5">
           <p className="text-sm text-slate-700">
             {selected.size === 1 ? "1 SIC seleccionada" : `${selected.size} SIC seleccionadas`}
           </p>
           <div className="flex items-center gap-3">
-            <Button variant="warning" onClick={handleExport} loading={exporting}>
+            <Button variant="secondary" onClick={handleExport} loading={exporting}>
               {exporting ? "Generando…" : "Exportar a Excel"}
             </Button>
           </div>
@@ -164,7 +164,7 @@ export default function SicsList({
         {sics.length > 0 && (
           <div
             style={{ "--cols": cols } as React.CSSProperties}
-            className="hidden items-center gap-x-4 border-b border-slate-200 px-1 py-2 text-[13px] text-slate-500 xl:grid xl:[grid-template-columns:var(--cols)]"
+            className="hidden min-h-10 items-center gap-x-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-[13px] font-medium text-slate-600 xl:grid xl:[grid-template-columns:var(--cols)]"
           >
             {canExport && <span />}
             <span>Código</span>
@@ -219,8 +219,8 @@ export default function SicsList({
               <li
                 key={sic.id}
                 style={{ animationDelay: `${Math.min(index, 5) * 30}ms`, "--cols": cols } as React.CSSProperties}
-                className={`group relative animate-row-in border-b border-slate-100 px-1 py-3.5 transition-colors hover:bg-slate-50 xl:grid xl:items-center xl:gap-x-4 xl:py-2.5 xl:[grid-template-columns:var(--cols)] ${
-                  pending ? "before:absolute before:inset-y-0 before:-left-1 before:w-[3px] before:bg-brand before:content-['']" : ""
+                className={`group relative animate-row-in border-b border-slate-200 px-4 py-3.5 transition-colors last:border-b-0 hover:bg-slate-50 xl:grid xl:items-center xl:gap-x-4 xl:py-2.5 xl:[grid-template-columns:var(--cols)] ${
+                  pending ? "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-attention before:content-['']" : ""
                 }`}
               >
                 <Link
@@ -315,7 +315,7 @@ export default function SicsList({
             <li>
               <EmptyState
                 title="No hay solicitudes para mostrar"
-                className="!px-1"
+                className="!px-4"
                 action={
                   CAN_CREATE_SIC.includes(role) ? (
                     <Link href="/sic/nueva" className={buttonClass()}>

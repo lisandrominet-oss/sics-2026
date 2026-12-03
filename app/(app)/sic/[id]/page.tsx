@@ -5,7 +5,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import SicActions from "@/components/SicActions";
 import FilePreview from "@/components/FilePreview";
 import ExportSicButton from "@/components/ExportSicButton";
-import { IconArrowLeft, IconFileText, IconReceipt } from "@/components/icons";
+import { IconFileText, IconReceipt } from "@/components/icons";
 import Avance from "@/components/ui/Avance";
 import SicHistorial, { type HistorialEvento } from "@/components/SicHistorial";
 import {
@@ -22,6 +22,8 @@ import {
 import type { SicExportRow } from "@/lib/exportSics";
 import Badge from "@/components/ui/Badge";
 import PageHeader from "@/components/ui/PageHeader";
+import { cardClass } from "@/components/ui/Card";
+import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import { cn } from "@/lib/cn";
 import { eyebrowClass, numClass } from "@/lib/ui";
@@ -187,137 +189,28 @@ export default async function SicDetailPage({
 
   return (
     <div className={cn("mx-auto", stacked ? "max-w-3xl" : "max-w-6xl")}>
-      <Link
-        href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <IconArrowLeft />
-        Volver al tablero
-      </Link>
-
       <PageHeader
-        className="mt-4 !items-start"
-        eyebrow={
-          <span className={numClass}>
-            {sic.code}
-            {plant ? ` · ${plant.name} (${plant.prefix})` : ""}
-          </span>
-        }
+        breadcrumbs={[
+          { label: "Tablero", href: "/dashboard" },
+          { label: <span className={numClass}>{sic.code}</span> },
+        ]}
         title={sic.subject}
+        status={<StatusBadge status={sic.status} />}
         description={[
           requesterName,
           sic.department,
           sic.on_behalf_of ? `para ${sic.on_behalf_of}` : null,
           project ? `Proyecto ${project.name}` : null,
+          plant ? `${plant.name} (${plant.prefix})` : null,
         ]
           .filter(Boolean)
           .join(" · ")}
         actions={
           canExport ? <ExportSicButton rows={exportRows} filename={`${sic.code}.xlsx`} label="Exportar a Excel" /> : undefined
         }
-      />
-
-      <div className="mt-6">
-        <RecorridoPasos status={sic.status} detalle={detalleRecorrido} />
-        <p className="mt-3 text-sm text-slate-600 sm:hidden">
-          {textoRecorrido(sic.status)}
-          {needsMyApproval && !tramoActual.fin ? " · Tu turno" : ""}
-        </p>
-      </div>
-
-      {(parentSic || (children ?? []).length > 0) && (
-        <div className="mt-4 rounded-lg bg-slate-100 p-4 text-sm text-slate-800">
-          {parentSic && (
-            <p>
-              Desprendida de{" "}
-              <Link href={`/sic/${parentSic.id}`} className="font-semibold underline">
-                {parentSic.code}
-              </Link>
-              {sic.status === "en_observacion" ? ": estos artículos fueron observados en la revisión y se corrigen acá." : "."}
-            </p>
-          )}
-          {(children ?? []).length > 0 && (
-            <p>
-              Artículos que pasaron a una SIC nueva:{" "}
-              {(children ?? []).map((c, i) => (
-                <span key={c.id}>
-                  {i > 0 && ", "}
-                  <Link href={`/sic/${c.id}`} className="font-semibold underline">
-                    {c.code}
-                  </Link>{" "}
-                  ({STATUS_LABELS[c.status]})
-                </span>
-              ))}
-              .
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Dos columnas en escritorio (contenido a la izquierda; estado, acciones y recorrido a la derecha).
-          En celular se apila con el estado y las acciones primero. */}
-      <div className={cn("mt-6 grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-8")}>
-        <div className={cn("space-y-4 [&>*:empty]:hidden", !stacked && "lg:col-start-2 lg:row-start-1")}>
-          <SicActions
-            sicId={sic.id}
-            status={sic.status}
-            role={role}
-            isRequester={isRequester}
-            isAreaBoss={isAreaBoss}
-            needsMyApproval={needsMyApproval}
-            editing={editing}
-            catalog={catalogNames}
-            existingFiles={(files ?? [])
-              .filter((f) => !f.item_id)
-              .map((f) => ({
-                id: f.id,
-                file_type: f.file_type as SicFileType,
-                storage_path: f.storage_path,
-                file_name: f.file_name,
-              }))}
-            editData={{
-              subject: sic.subject,
-              projectId: sic.project_id,
-              projectNodeId: sic.project_node_id,
-              neededByDate: sic.needed_by_date,
-              items: activeItems.map((it) => ({
-                id: it.id,
-                description: it.description,
-                quantity: it.quantity,
-                receivedQuantity: it.received_quantity,
-                cancelledQuantity: it.cancelled_quantity,
-                specs: it.specs,
-                referenceLink: it.reference_link,
-                existingFileName:
-                  filesWithUrls.find((f) => f.item_id === it.id && f.file_type === "referencia")?.file_name ??
-                  null,
-                existingFileId: filesWithUrls.find((f) => f.item_id === it.id && f.file_type === "referencia")?.id ?? null,
-                existingFilePath:
-                  filesWithUrls.find((f) => f.item_id === it.id && f.file_type === "referencia")?.storage_path ?? null,
-                reviewNote: it.review_note,
-                requiresQualityCert: it.requires_quality_cert,
-                certFiles: (files ?? [])
-                  .filter((f) => f.item_id === it.id && f.file_type === "certificado_calidad")
-                  .map((f) => ({
-                    id: f.id,
-                    file_type: f.file_type as SicFileType,
-                    storage_path: f.storage_path,
-                    file_name: f.file_name,
-                  })),
-              })),
-            }}
-            projects={projects ?? []}
-            purchaseType={sic.purchase_type as "normal" | "cuenta_corriente" | "directa"}
-            finalAmount={finalAmount}
-            currency={sic.currency}
-            isService={sic.is_service}
-            currentAccountProviders={activeProviders.filter((p) => p.has_current_account)}
-            allProviders={activeProviders}
-          />
-        </div>
-
-        <div className={cn("space-y-8", !stacked && "lg:col-start-1 lg:row-span-2 lg:row-start-1")}>
-          <div className="flex flex-wrap gap-x-10 gap-y-5 border-b border-slate-200 pb-5">
+        content={
+          <div className="space-y-5">
+          <div className="flex flex-wrap gap-x-10 gap-y-4">
             {showAmount && (
               <div>
                 <p className={eyebrowClass}>Monto final</p>
@@ -383,16 +276,118 @@ export default async function SicDetailPage({
               </div>
             )}
           </div>
+            <div>
+              <RecorridoPasos status={sic.status} detalle={detalleRecorrido} />
+              <p className="mt-3 text-sm text-slate-600 sm:hidden">
+                {textoRecorrido(sic.status)}
+                {needsMyApproval && !tramoActual.fin ? " · Tu turno" : ""}
+              </p>
+            </div>
+          </div>
+        }
+      />
 
-          <section className="text-sm">
-            <div className="flex items-baseline justify-between gap-3 pb-3">
-              <h2 className="text-base font-semibold text-slate-900">Artículos</h2>
+      {(parentSic || (children ?? []).length > 0) && (
+        <div className="mb-4 rounded-xl border border-primary/30 bg-primary-soft p-4 text-sm text-slate-800">
+          {parentSic && (
+            <p>
+              Desprendida de{" "}
+              <Link href={`/sic/${parentSic.id}`} className="font-semibold underline">
+                {parentSic.code}
+              </Link>
+              {sic.status === "en_observacion" ? ": estos artículos fueron observados en la revisión y se corrigen acá." : "."}
+            </p>
+          )}
+          {(children ?? []).length > 0 && (
+            <p>
+              Artículos que pasaron a una SIC nueva:{" "}
+              {(children ?? []).map((c, i) => (
+                <span key={c.id}>
+                  {i > 0 && ", "}
+                  <Link href={`/sic/${c.id}`} className="font-semibold underline">
+                    {c.code}
+                  </Link>{" "}
+                  ({STATUS_LABELS[c.status]})
+                </span>
+              ))}
+              .
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Dos columnas en escritorio (contenido a la izquierda; estado, acciones y recorrido a la derecha).
+          En celular se apila con el estado y las acciones primero. */}
+      <div className={cn("grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-6")}>
+        <div className={cn("space-y-4 [&>*:empty]:hidden", !stacked && "lg:col-start-2 lg:row-start-1")}>
+          <SicActions
+            sicId={sic.id}
+            status={sic.status}
+            role={role}
+            isRequester={isRequester}
+            isAreaBoss={isAreaBoss}
+            needsMyApproval={needsMyApproval}
+            editing={editing}
+            catalog={catalogNames}
+            existingFiles={(files ?? [])
+              .filter((f) => !f.item_id)
+              .map((f) => ({
+                id: f.id,
+                file_type: f.file_type as SicFileType,
+                storage_path: f.storage_path,
+                file_name: f.file_name,
+              }))}
+            editData={{
+              subject: sic.subject,
+              projectId: sic.project_id,
+              projectNodeId: sic.project_node_id,
+              neededByDate: sic.needed_by_date,
+              items: activeItems.map((it) => ({
+                id: it.id,
+                description: it.description,
+                quantity: it.quantity,
+                receivedQuantity: it.received_quantity,
+                cancelledQuantity: it.cancelled_quantity,
+                specs: it.specs,
+                referenceLink: it.reference_link,
+                existingFileName:
+                  filesWithUrls.find((f) => f.item_id === it.id && f.file_type === "referencia")?.file_name ??
+                  null,
+                existingFileId: filesWithUrls.find((f) => f.item_id === it.id && f.file_type === "referencia")?.id ?? null,
+                existingFilePath:
+                  filesWithUrls.find((f) => f.item_id === it.id && f.file_type === "referencia")?.storage_path ?? null,
+                reviewNote: it.review_note,
+                requiresQualityCert: it.requires_quality_cert,
+                certFiles: (files ?? [])
+                  .filter((f) => f.item_id === it.id && f.file_type === "certificado_calidad")
+                  .map((f) => ({
+                    id: f.id,
+                    file_type: f.file_type as SicFileType,
+                    storage_path: f.storage_path,
+                    file_name: f.file_name,
+                  })),
+              })),
+            }}
+            projects={projects ?? []}
+            purchaseType={sic.purchase_type as "normal" | "cuenta_corriente" | "directa"}
+            finalAmount={finalAmount}
+            currency={sic.currency}
+            isService={sic.is_service}
+            currentAccountProviders={activeProviders.filter((p) => p.has_current_account)}
+            allProviders={activeProviders}
+          />
+        </div>
+
+        <div className={cn("space-y-4", !stacked && "lg:col-start-1 lg:row-span-2 lg:row-start-1")}>
+          <section className={cardClass({ padding: "none", className: "text-sm" })}>
+            <div className="flex min-h-12 items-baseline justify-between gap-3 border-b border-slate-200 px-4 py-3">
+              <h2 className="text-[15px] font-semibold text-slate-900">Artículos</h2>
               <span className="text-xs text-slate-500">
                 {(items ?? []).length} {(items ?? []).length === 1 ? "artículo" : "artículos"}
                 {rejectedCount > 0 && ` · ${rejectedCount} ${rejectedCount === 1 ? "rechazado" : "rechazados"}`}
               </span>
             </div>
-            <ul className="divide-y divide-slate-100 border-t border-slate-200">
+            <ul className="divide-y divide-slate-200">
               {(items ?? []).map((item, i) => {
                 const itemFile = filesWithUrls.find((f) => f.item_id === item.id && f.file_type === "referencia");
                 const itemCertFiles = filesWithUrls.filter(
@@ -400,7 +395,7 @@ export default async function SicDetailPage({
                 );
                 const rejected = item.review_status === "rechazado";
                 return (
-                  <li key={item.id} className={`-mx-2 flex items-start gap-3 rounded-md px-2 py-4 ${rejected ? "bg-red-50" : ""}`}>
+                  <li key={item.id} className={`flex items-start gap-3 px-4 py-3.5 ${rejected ? "bg-red-50" : ""}`}>
                     <span className={`${numClass} mt-0.5 w-5 shrink-0 text-[13px] text-slate-500`}>
                       {i + 1}
                     </span>
@@ -416,12 +411,12 @@ export default async function SicDetailPage({
                           </span>
                         )}
                         {!rejected && item.review_note && sic.status === "en_observacion" && (
-                          <span className="rounded-lg bg-amber-100 px-2 py-0.5 font-medium text-amber-700 [overflow-wrap:anywhere]">
+                          <span className="rounded-lg bg-attention-soft px-2 py-0.5 font-medium text-attention-strong [overflow-wrap:anywhere]">
                             Observación: {item.review_note}
                           </span>
                         )}
                         {item.reference_link && (
-                          <a href={item.reference_link} target="_blank" className="text-slate-900 underline">
+                          <a href={item.reference_link} target="_blank" className="text-primary hover:underline">
                             Link de referencia
                           </a>
                         )}
@@ -431,7 +426,7 @@ export default async function SicDetailPage({
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
                           <span className="font-medium text-slate-500">Certificado de calidad:</span>
                           {itemCertFiles.length === 0 ? (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-700">Pendiente</span>
+                            <span className="rounded-lg bg-attention-soft px-2 py-0.5 font-medium text-attention-strong">Pendiente</span>
                           ) : (
                             itemCertFiles.map((f) => (
                               <FilePreview key={f.id} url={f.url} fileName={f.file_name} label="Ver" />
@@ -454,14 +449,16 @@ export default async function SicDetailPage({
             </ul>
           </section>
 
-          <section className="text-sm">
-            <h2 className="pb-2 text-base font-semibold text-slate-900">Archivos</h2>
+          <section className={cardClass({ padding: "none", className: "text-sm" })}>
+            <h2 className="flex min-h-12 items-center border-b border-slate-200 px-4 text-[15px] font-semibold text-slate-900">Archivos</h2>
             {sicFiles.length === 0 ? (
-              <EmptyState size="sm" title="Sin archivos" />
+              <div className="px-4">
+                <EmptyState size="sm" title="Sin archivos" />
+              </div>
             ) : (
-              <ul className="divide-y divide-slate-100 border-y border-slate-200">
+              <ul className="divide-y divide-slate-200">
                 {sicFiles.map((f) => (
-                  <li key={f.id} className="flex min-h-11 items-center gap-3 py-2">
+                  <li key={f.id} className="flex min-h-11 items-center gap-3 px-4 py-2">
                     {f.file_type === "factura" ? (
                       <IconReceipt className="h-4 w-4 shrink-0 text-slate-400" />
                     ) : (

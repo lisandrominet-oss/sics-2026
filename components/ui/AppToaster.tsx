@@ -33,15 +33,15 @@ export default function AppToaster() {
       mobileOffset={{ top: "calc(env(safe-area-inset-top) + 64px)", left: 12, right: 12 }}
       closeButton
       visibleToasts={mobile ? 3 : 4}
-      // Avisos en tinta (como la maqueta B); los de error y advertencia llevan su propio fondo fijo para que se distingan en claro y oscuro.
+      // Avisos en el tono inverso (oscuro en claro, claro en oscuro); error y advertencia llevan su propio fondo fijo (tokens toast-*).
       toastOptions={{
         classNames: {
           toast: "font-sans !rounded-lg !border-0 !shadow-pop",
-          default: "!bg-ink !text-on-ink",
-          success: "!bg-ink !text-on-ink",
-          info: "!bg-ink !text-on-ink",
-          error: "!bg-[#7f1d1d] !text-white",
-          warning: "!bg-[#92400e] !text-white",
+          default: "!bg-inverse !text-on-inverse",
+          success: "!bg-inverse !text-on-inverse",
+          info: "!bg-inverse !text-on-inverse",
+          error: "!bg-toast-bad !text-white",
+          warning: "!bg-toast-warn !text-white",
           title: "!text-inherit",
           description: "!text-inherit !opacity-75",
         },

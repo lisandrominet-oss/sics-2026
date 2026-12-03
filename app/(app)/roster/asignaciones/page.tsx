@@ -32,8 +32,8 @@ export default async function RosterAsignacionesPage({ searchParams }: { searchP
       <PageHeader
         eyebrow="Módulos"
         title="Roster"
+        tabs={<RosterTabs active="asignaciones" />}
       />
-      <RosterTabs active="asignaciones" />
       <div className="mt-6 max-w-5xl">
         <AssignmentsManager
           sites={sites.data ?? []}

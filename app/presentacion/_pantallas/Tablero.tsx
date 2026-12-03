@@ -25,14 +25,14 @@ export default function Tablero({ conAviso = true }: { conAviso?: boolean }) {
 
       {conAviso && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-slate-50 px-4 py-3">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-ink/40 bg-brand" />
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-attention" />
           <p className={`min-w-0 flex-1 text-sm font-semibold ${numClass}`}>{TABLERO.pendientes} solicitudes esperan tu acción.</p>
-          <span className="rounded-lg bg-ink px-3 py-1 text-xs font-medium text-on-ink">Ver pendientes</span>
+          <span className="rounded-lg bg-primary px-3 py-1 text-xs font-medium text-on-primary">Ver pendientes</span>
         </div>
       )}
 
       <div className="mt-5 flex gap-6 border-b border-slate-200">
-        <span className="-mb-px flex items-center gap-2 border-b-2 border-ink pb-3 text-sm font-medium text-slate-900">
+        <span className="-mb-px flex items-center gap-2 border-b-2 border-primary pb-3 text-sm font-semibold text-primary">
           SIC activas
           <span className="font-normal tabular-nums text-slate-500">{TABLERO.activas}</span>
         </span>
@@ -46,13 +46,13 @@ export default function Tablero({ conAviso = true }: { conAviso?: boolean }) {
         <span className="flex min-h-8 items-center rounded-lg border border-slate-300 bg-slate-100 px-3 font-medium text-slate-900">Todas</span>
         <span className="flex min-h-8 items-center gap-1.5 rounded-lg border border-transparent px-3 font-medium text-slate-500">
           Pendientes de mi acción
-          <span className="h-1.5 w-1.5 rounded-full border border-ink/40 bg-brand" />
+          <span className="h-1.5 w-1.5 rounded-full bg-attention" />
         </span>
       </div>
 
       <ul className="mt-3">
         {SICS_ACTIVAS.map((sic) => (
-          <li key={sic.code} className="relative border-b border-slate-100 px-1 py-3.5 before:absolute before:inset-y-0 before:-left-1 before:w-[3px] before:bg-brand before:content-['']">
+          <li key={sic.code} className="relative border-b border-slate-100 px-1 py-3.5 before:absolute before:inset-y-0 before:-left-1 before:w-[3px] before:bg-attention before:content-['']">
             <div className="flex items-baseline justify-between gap-3">
               <p className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-slate-900 ${numClass}`}>
                 {sic.code}

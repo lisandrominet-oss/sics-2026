@@ -1,6 +1,6 @@
 "use client";
 
-import { inputClass, labelClass, eyebrowClass } from "@/lib/ui";
+import { inputClass, labelClass, eyebrowClass, tabClass, tabListClass } from "@/lib/ui";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -109,14 +109,43 @@ export default function ContractDetail({
   return (
     <div>
       <PageHeader
-        className="!items-start"
-        eyebrow={contract.provider?.name ?? "Proveedor"}
+        breadcrumbs={[{ label: "Contratos", href: "/contratos" }, { label: contract.provider?.name ?? "Proveedor" }]}
         title={items.map((i) => i.description).join(", ") || "Contrato"}
-        actions={<Badge tone={CONTRACT_DISPLAY_STATUS_TONES[status]}>{CONTRACT_DISPLAY_STATUS_LABELS[status]}</Badge>}
+        status={<Badge tone={CONTRACT_DISPLAY_STATUS_TONES[status]}>{CONTRACT_DISPLAY_STATUS_LABELS[status]}</Badge>}
+        content={
+          <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4 [&_p:last-child]:text-base [&_p:last-child]:font-medium [&_p:last-child]:text-slate-900">
+            <InfoItem label="Inicio" value={formatDateOnly(contract.start_date)} />
+            <InfoItem label="Vencimiento" value={formatDateOnly(contract.end_date)} />
+            <InfoItem label="Cuotas" value={`${paid}/${installments.length} pagadas`} />
+            <InfoItem label="Responsable" value={contract.owner?.full_name ?? "-"} />
+          </div>
+        }
+        tabs={
+          <div className={`${tabListClass} border-b-0`}>
+            {(
+              [
+                ["datos", "Datos"],
+                ["items", "Ítems y tarifas"],
+                ["documentos", "Documentos"],
+                ["cuotas", "Cuotas"],
+                ["historial", "Historial"],
+              ] as [Tab, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                aria-current={tab === key ? "true" : undefined}
+                className={tabClass(tab === key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        }
       />
 
       {contract.voided_at && (
-        <div role="status" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <div role="status" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
           <p className="font-semibold">Contrato anulado</p>
           <p className="mt-1 [overflow-wrap:anywhere]">Motivo: {contract.void_reason ?? "-"}</p>
           <p className="mt-1 text-xs text-red-700">
@@ -125,37 +154,7 @@ export default function ContractDetail({
         </div>
       )}
 
-      <div className="mt-5 grid grid-cols-2 gap-4 border-y border-slate-200 py-4 text-sm sm:grid-cols-4 [&_p:last-child]:text-base [&_p:last-child]:font-medium [&_p:last-child]:text-slate-900">
-        <InfoItem label="Inicio" value={formatDateOnly(contract.start_date)} />
-        <InfoItem label="Vencimiento" value={formatDateOnly(contract.end_date)} />
-        <InfoItem label="Cuotas" value={`${paid}/${installments.length} pagadas`} />
-        <InfoItem label="Responsable" value={contract.owner?.full_name ?? "-"} />
-      </div>
-
-      <div className="mt-6 flex gap-6 overflow-x-auto border-b border-slate-200 text-sm">
-        {(
-          [
-            ["datos", "Datos"],
-            ["items", "Ítems y tarifas"],
-            ["documentos", "Documentos"],
-            ["cuotas", "Cuotas"],
-            ["historial", "Historial"],
-          ] as [Tab, string][]
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            aria-current={tab === key ? "true" : undefined}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 pt-2 transition-colors duration-fast ease-out-expo ${
-              tab === key ? "border-ink font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-6">
+      <div>
         {tab === "datos" && <DatosTab contract={contract} onDone={refresh} onError={setError} />}
         {tab === "items" && (
           <ItemsTab contractId={contract.id} items={items} rates={rates} usage={usage} installments={installments} onDone={refresh} onError={setError} />
@@ -1146,7 +1145,7 @@ function CuotasTab({
                         onClick={() => { setPaymentFormFor(null); setDetailFor(null); setInvoiceFormFor((v) => (v === inst.id ? null : inst.id)); }}
                         title={isInvoiceOpen ? "Cancelar" : "Subir factura"}
                         aria-label={isInvoiceOpen ? "Cancelar" : "Subir factura"}
-                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md border xl:h-8 xl:w-8 ${isInvoiceOpen ? "border-ink bg-slate-100 text-slate-900" : "border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"}`}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md border xl:h-8 xl:w-8 ${isInvoiceOpen ? "border-primary bg-primary-soft text-primary" : "border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"}`}
                       >
                         <IconFileText className="h-4 w-4" />
                       </button>
@@ -1154,7 +1153,7 @@ function CuotasTab({
                         onClick={() => { setInvoiceFormFor(null); setDetailFor(null); setPaymentFormFor((v) => (v === inst.id ? null : inst.id)); }}
                         title={isPaymentOpen ? "Cancelar" : "Subir recibo"}
                         aria-label={isPaymentOpen ? "Cancelar" : "Subir recibo"}
-                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md border xl:h-8 xl:w-8 ${isPaymentOpen ? "border-ink bg-slate-100 text-slate-900" : "border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"}`}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md border xl:h-8 xl:w-8 ${isPaymentOpen ? "border-primary bg-primary-soft text-primary" : "border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"}`}
                       >
                         <IconReceipt className="h-4 w-4" />
                       </button>

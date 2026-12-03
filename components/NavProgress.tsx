@@ -73,7 +73,7 @@ export default function NavProgress() {
       style={{ opacity: visible ? 1 : 0, transition: "opacity 200ms ease-out" }}
     >
       <div
-        className="h-full bg-brand"
+        className="h-full bg-primary"
         style={{ width: `${progress}%`, transition: "width 200ms ease-out" }}
       />
     </div>

@@ -18,7 +18,7 @@ export default function Hoja04Pedir({ total }: { total: number }) {
       <ol className="absolute left-[3.2rem] top-[50rem] w-[43.2rem] space-y-[1.4rem]">
         {PUNTOS.map((p, i) => (
           <Aparece as="li" key={p} retardo={120 * i} className="flex items-center gap-[1.4rem] text-[2.1rem] leading-snug text-slate-700">
-            <span className="flex h-[3rem] w-[3rem] shrink-0 items-center justify-center rounded-full bg-ink text-[1.9rem] font-semibold text-on-ink">
+            <span className="flex h-[3rem] w-[3rem] shrink-0 items-center justify-center rounded-full bg-primary text-[1.9rem] font-semibold text-on-primary">
               {i + 1}
             </span>
             {p}

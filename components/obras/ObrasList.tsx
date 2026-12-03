@@ -42,7 +42,7 @@ export default function ObrasList({ rows, canEdit }: { rows: ObraRow[]; canEdit:
           title="Todavía no hay obras con plan"
         />
       ) : (
-        <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200">
+        <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-card">
           {withPlan.map((r) => (
             <li key={r.id}>
               <Link href={`/obras/${r.id}`} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-slate-50">
@@ -62,7 +62,7 @@ export default function ObrasList({ rows, canEdit }: { rows: ObraRow[]; canEdit:
       {withoutPlan.length > 0 && (
         <div className="mt-8">
           <h2 className="text-sm font-medium text-slate-900">Proyectos sin plan</h2>
-          <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200">
+          <ul className="mt-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-card">
             {withoutPlan.map((r) => (
               <li key={r.id}>
                 <Link href={`/obras/${r.id}`} className="flex min-h-11 items-center px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">

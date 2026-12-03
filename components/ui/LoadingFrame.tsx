@@ -13,10 +13,10 @@ export default function LoadingFrame({ children, width = "max-w-6xl" }: { childr
   );
 }
 
-/** Título + línea de descripción, y un botón opcional a la derecha. */
+/** Cabecera de página (banda blanca, como PageHeader): título + descripción y un botón opcional a la derecha. */
 export function HeaderSkeleton({ withAction = false }: { withAction?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="page-band -mt-6 mb-6 flex items-center justify-between gap-4 py-4">
       <div className="space-y-2">
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-4 w-72 max-w-full" />
@@ -29,9 +29,9 @@ export function HeaderSkeleton({ withAction = false }: { withAction?: boolean })
 /** Fila de tarjetas de totales. */
 export function StatCardsSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-slate-200 bg-sheet p-6">
+        <div key={i} className="rounded-xl border border-slate-200 bg-surface p-6 shadow-card">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="mt-3 h-8 w-20" />
           <Skeleton className="mt-3 h-3 w-32" />
@@ -44,7 +44,7 @@ export function StatCardsSkeleton({ count = 3 }: { count?: number }) {
 /** Tarjeta con una grilla de datos (etiqueta + valor). */
 export function InfoCardSkeleton({ items = 6 }: { items?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-sheet p-5">
+    <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-surface p-5 shadow-card">
       {Array.from({ length: items }).map((_, i) => (
         <div key={i} className="space-y-2">
           <Skeleton className="h-3 w-20" />

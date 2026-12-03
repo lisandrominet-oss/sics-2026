@@ -335,7 +335,7 @@ export default function NuevaSicForm({
       )}
 
       {/* Barra de envío: queda fija abajo mientras se completa el formulario (también en celular, con la zona segura). */}
-      <div className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-sheet px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex lg:justify-end lg:px-0 lg:pb-3">
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex lg:justify-end lg:px-0 lg:pb-3">
         <Button type="submit" size="lg" loading={loading} disabled={!!createdId} className="w-full lg:w-auto lg:min-w-[12rem]">
           {loading ? "Enviando…" : "Enviar solicitud"}
         </Button>

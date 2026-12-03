@@ -72,7 +72,7 @@ export default function Pagination({
                   aria-current={p === page ? "page" : undefined}
                   aria-label={`Página ${p}`}
                   className={`press flex min-h-8 min-w-8 items-center justify-center rounded-lg px-2 font-medium transition-colors duration-fast ease-out-expo ${numClass} ${
-                    p === page ? "bg-ink text-on-ink" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    p === page ? "bg-primary-soft font-semibold text-primary" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
                   {p}

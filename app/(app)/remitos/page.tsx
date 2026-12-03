@@ -57,8 +57,8 @@ export default async function RemitosPage({ searchParams }: { searchParams: { es
             </Link>
           )
         }
+        tabs={<RemitosTabs active="despachos" role={role} />}
       />
-      <RemitosTabs active="despachos" role={role} />
 
       <form method="get" className="mt-5 flex flex-wrap items-center gap-2">
         <select name="estado" defaultValue={estado ?? ""} className={filterClass} aria-label="Estado">
@@ -78,7 +78,7 @@ export default async function RemitosPage({ searchParams }: { searchParams: { es
         ) : (
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-100 text-left text-[13px] text-slate-600">
                 <th className="px-4 py-3 font-medium">N° interno</th>
                 <th className="px-4 py-3 font-medium">N° oficial</th>
                 <th className="px-4 py-3 font-medium">Fecha</th>

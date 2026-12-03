@@ -184,13 +184,13 @@ export default function ObraItemPicker({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={open ? `${listId}-${highlight}` : undefined}
-          className={isFilter ? cn(filterClass, "w-full bg-sheet") : inputClass}
+          className={isFilter ? cn(filterClass, "w-full bg-surface") : inputClass}
         />
         {open && (
           <ul
             id={listId}
             role="listbox"
-            className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-lg border border-slate-200 bg-sheet py-1 shadow-pop"
+            className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-lg border border-slate-200 bg-surface py-1 shadow-pop"
           >
             {items.map((id, i) => {
               const m = id === GENERAL ? null : matches[i - 1];

@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { buttonClass } from "@/components/ui/Button";
 import Pagination from "@/components/ui/Pagination";
 import { IconPlusCircle } from "@/components/icons";
-import { numClass } from "@/lib/ui";
+import { numClass, segmentClass, tabClass, tabCountClass, tabListClass } from "@/lib/ui";
 import { CAN_CREATE_SIC, CAN_SEE_AMOUNTS, HISTORY_STATUSES, PROJECT_TALLER, SORT_OPTIONS, effectiveRole } from "@/lib/constants";
 import { hasModule } from "@/lib/modules";
 import { PENDING_STATUSES_BY_ROLE, applyPendingFilter, getPendingSicsCount } from "@/lib/pendingSics";
@@ -157,7 +157,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
   const pendingLabel = pendingCount === 1 ? "solicitud espera" : "solicitudes esperan";
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <PageHeader
         title="Tablero"
         description={`${totalCount ?? 0} ${totalCount === 1 ? "solicitud" : "solicitudes"} en total · ${closedCount ?? 0} ${closedCount === 1 ? "cerrada" : "cerradas"}`}
@@ -169,13 +169,29 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
             </Link>
           )
         }
+        tabs={
+          <nav aria-label="Solicitudes" className={tabListClass + " border-b-0"}>
+            <ListTab
+              href={dashHref({ filter: showMine ? "mias" : searchParams.filter, keep: true })}
+              active={!showHistory}
+              label="SIC activas"
+              count={activeCount}
+            />
+            <ListTab
+              href={dashHref({ vista: "historial", filter: showMine ? "mias" : undefined, keep: true })}
+              active={showHistory}
+              label="Historial de SIC"
+              count={historyCount ?? 0}
+            />
+          </nav>
+        }
       />
 
       {/* Lo primero que se lee: cuántas esperan una acción tuya (el mismo conteo de "Pendientes de mi acción"). */}
       {pendingCount > 0 && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-slate-50 px-4 py-3">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-ink/40 bg-brand dark:border-brand" />
-          <p className={`min-w-0 flex-1 text-sm ${numClass}`}>
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-amber-300 bg-attention-soft px-4 py-3">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-attention" />
+          <p className={`min-w-0 flex-1 text-sm text-attention-strong ${numClass}`}>
             <span className="font-semibold">
               {pendingCount} {pendingLabel} tu acción.
             </span>
@@ -188,71 +204,58 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
         </div>
       )}
 
-      <nav aria-label="Solicitudes" className="mt-6 flex gap-6 overflow-x-auto border-b border-slate-200">
-        <ListTab
-          href={dashHref({ filter: showMine ? "mias" : searchParams.filter, keep: true })}
-          active={!showHistory}
-          label="SIC activas"
-          count={activeCount}
-        />
-        <ListTab
-          href={dashHref({ vista: "historial", filter: showMine ? "mias" : undefined, keep: true })}
-          active={showHistory}
-          label="Historial de SIC"
-          count={historyCount ?? 0}
-        />
-      </nav>
-
-      <div className="mt-4 flex flex-wrap gap-1.5 text-sm">
-        <FilterTab
-          href={dashHref({ vista })}
-          active={!showPending && !showPendingCerts && !showMine}
-          label={isAreaRole ? "Mi área" : "Todas"}
-        />
-        {canHaveOwn && <FilterTab href={dashHref({ vista, filter: "mias" })} active={showMine} label="Mis solicitudes" />}
-        {role !== "admin" && !showHistory && (
-          <FilterTab
-            href={dashHref({ filter: "mia" })}
-            active={showPending}
-            label="Pendientes de mi acción"
-            dot={pendingCount > 0}
-          />
-        )}
-        {canSeeCerts && !showHistory && (
-          <FilterTab
-            href={dashHref({ filter: "certificados" })}
-            active={showPendingCerts}
-            label="Certificados pendientes"
-            dot={certSicIds.length > 0}
-          />
-        )}
-      </div>
-
-      <Suspense
-        fallback={
-          <div className="mt-3 flex flex-wrap items-center gap-2" aria-hidden="true">
-            <Skeleton className="h-10 min-w-[16rem] flex-1 rounded-lg" />
-            <Skeleton className="h-10 w-52 rounded-lg" />
-            <Skeleton className="h-10 w-36 rounded-lg" />
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-card">
+        <div className="space-y-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex flex-wrap gap-1.5">
+            <FilterTab
+              href={dashHref({ vista })}
+              active={!showPending && !showPendingCerts && !showMine}
+              label={isAreaRole ? "Mi área" : "Todas"}
+            />
+            {canHaveOwn && <FilterTab href={dashHref({ vista, filter: "mias" })} active={showMine} label="Mis solicitudes" />}
+            {role !== "admin" && !showHistory && (
+              <FilterTab
+                href={dashHref({ filter: "mia" })}
+                active={showPending}
+                label="Pendientes de mi acción"
+                dot={pendingCount > 0}
+              />
+            )}
+            {canSeeCerts && !showHistory && (
+              <FilterTab
+                href={dashHref({ filter: "certificados" })}
+                active={showPendingCerts}
+                label="Certificados pendientes"
+                dot={certSicIds.length > 0}
+              />
+            )}
           </div>
-        }
-      >
-        <DashboardControls
-          defaultQuery={searchQuery}
-          sort={sortColumn}
-          dir={sortDir}
-          role={role}
-          projects={projects ?? []}
-          projectId={projectFilter}
-          itemId={itemFilter}
-        />
-      </Suspense>
 
-      {error && <p role="alert" className="animate-shake mt-4 text-sm text-red-600">{error.message}</p>}
+          <Suspense
+            fallback={
+              <div className="flex flex-wrap items-center gap-2" aria-hidden="true">
+                <Skeleton className="h-10 min-w-[16rem] flex-1 rounded-lg" />
+                <Skeleton className="h-10 w-52 rounded-lg" />
+                <Skeleton className="h-10 w-36 rounded-lg" />
+              </div>
+            }
+          >
+            <DashboardControls
+              defaultQuery={searchQuery}
+              sort={sortColumn}
+              dir={sortDir}
+              role={role}
+              projects={projects ?? []}
+              projectId={projectFilter}
+              itemId={itemFilter}
+            />
+          </Suspense>
+        </div>
 
-      <div className="mt-4">
+        {error && <p role="alert" className="animate-shake px-4 pt-3 text-sm text-red-600">{error.message}</p>}
+
         {searchQuery && (
-          <p className="border-b border-slate-200 py-2 text-[13px] text-slate-500">Buscando en SIC activas e historial.</p>
+          <p className="border-b border-slate-200 px-4 py-2 text-[13px] text-slate-500">Buscando en SIC activas e historial.</p>
         )}
         {/* key por página: la selección para exportar a Excel se limpia al cambiar de página. */}
         <SicsList
@@ -262,8 +265,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
           plantId={profile.plant_id ?? null}
           canSeeAllSics={hasModule(profile, "ver-todas-sic")}
         />
-        <Pagination page={page} pageSize={PAGE_SIZE} total={viewCount ?? 0} hrefFor={(p) => pageHref(searchParams, p)} />
-      </div>
+        <div className="px-4">
+          <Pagination page={page} pageSize={PAGE_SIZE} total={viewCount ?? 0} hrefFor={(p) => pageHref(searchParams, p)} />
+        </div>
+      </section>
     </div>
   );
 }
@@ -274,12 +279,10 @@ function ListTab({ href, active, label, count }: { href: string; active: boolean
       href={href}
       aria-current={active ? "page" : undefined}
       scroll={false}
-      className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 pb-3 text-sm transition-colors duration-fast ease-out-expo ${
-        active ? "border-ink font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"
-      }`}
+      className={tabClass(active)}
     >
       {label}
-      <span className={`font-normal tabular-nums text-slate-500`}>{count}</span>
+      <span className={tabCountClass}>{count}</span>
     </Link>
   );
 }
@@ -299,14 +302,10 @@ function FilterTab({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`press relative flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1 font-medium transition-colors duration-fast ease-out-expo sm:min-h-8 ${
-        active
-          ? "border-slate-300 bg-slate-100 text-slate-900"
-          : "border-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-      }`}
+      className={segmentClass(active)}
     >
       {label}
-      {dot && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full border border-ink/40 bg-brand dark:border-brand" />}
+      {dot && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-attention" />}
     </Link>
   );
 }

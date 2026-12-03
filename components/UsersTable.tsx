@@ -25,9 +25,9 @@ export default function UsersTable({
   currentUserId: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-sheet">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-card">
       <table className="tabla-fija-1 w-full min-w-[720px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs text-slate-500">
+        <thead className="bg-slate-100 text-[13px] text-slate-600">
           <tr>
             <th className="px-4 py-3 font-medium">Usuario</th>
             <th className="px-4 py-3 font-medium">Rol</th>

@@ -105,7 +105,7 @@ export default function SicHistorial({ eventos }: { eventos: HistorialEvento[] }
                 className={cn(
                   "relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
                   ultimo
-                    ? "bg-brand text-on-brand"
+                    ? "bg-primary text-on-primary"
                     : ev.kind === "estado" && NEGATIVOS.includes(ev.to_status)
                       ? "bg-red-100 text-red-700"
                       : "bg-slate-100 text-slate-500"

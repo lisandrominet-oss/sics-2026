@@ -5,7 +5,7 @@ import Tablero from "../_pantallas/Tablero";
 export default function Hoja01Portada({ total }: { total: number }) {
   return (
     <section id="hoja-1" aria-label={`Hoja 1 de ${total}: portada`} className="hoja">
-      <div className="absolute -right-[12rem] top-[22rem] h-[44rem] w-[44rem] rounded-full bg-frame" aria-hidden="true" />
+      <div className="absolute -right-[12rem] top-[22rem] h-[44rem] w-[44rem] rounded-full bg-canvas" aria-hidden="true" />
       <div className="relative px-[3.2rem] pt-[3.4rem]">
         <img src="/brand/logo-completo-color.svg" alt="Servicios Industriales" className="h-[4.6rem] w-auto" />
         <Aparece className="mt-[3.4rem]">

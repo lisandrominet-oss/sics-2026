@@ -60,8 +60,8 @@ export default function Menu({ items, label = "Más acciones" }: { items: MenuIt
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "press inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors duration-fast sm:h-8 sm:w-8",
-          "hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
-          open && "border-slate-300 bg-slate-50 text-slate-900"
+          "hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          open && "border-primary bg-primary-soft text-primary"
         )}
       >
         <IconMore className="h-5 w-5" />
@@ -72,7 +72,7 @@ export default function Menu({ items, label = "Más acciones" }: { items: MenuIt
           id={id}
           role="menu"
           aria-label={label}
-          className="absolute right-0 top-full z-30 mt-1.5 w-56 animate-slide-down rounded-lg border border-slate-200 bg-sheet p-1 shadow-pop"
+          className="absolute right-0 top-full z-30 mt-1.5 w-56 animate-slide-down rounded-lg border border-slate-200 bg-surface p-1 shadow-pop"
         >
           {items.map((it, i) =>
             it.type === "separator" ? (

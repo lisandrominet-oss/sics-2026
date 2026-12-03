@@ -8,9 +8,12 @@ import { IMPERSONATABLE_ROLES, ROLE_LABELS, type UserRole } from "@/lib/constant
 export default function RoleSwitcher({
   userId,
   actingAsRole,
+  compact = false,
 }: {
   userId: string;
   actingAsRole: UserRole | null;
+  /** Versión para la barra superior: ancho según el texto y 36 px de alto. */
+  compact?: boolean;
 }) {
   const router = useRouter();
 
@@ -29,7 +32,11 @@ export default function RoleSwitcher({
       value={actingAsRole ?? "admin"}
       onChange={(e) => handleChange(e.target.value)}
       title="Modo de prueba: actuar como otro rol"
-      className="w-full rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800"
+      className={
+        compact
+          ? "h-9 rounded-lg border border-amber-300 bg-attention-soft px-2.5 text-xs font-medium text-attention-strong"
+          : "w-full rounded-lg border border-amber-300 bg-attention-soft px-2.5 py-1.5 text-xs font-medium text-attention-strong"
+      }
     >
       <option value="admin">Ver como: Administrador</option>
       {IMPERSONATABLE_ROLES.map((r) => (

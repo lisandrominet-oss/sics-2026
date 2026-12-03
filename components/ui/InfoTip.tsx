@@ -67,7 +67,7 @@ export default function InfoTip({
         aria-controls={id}
         className={cn(
           "press -m-1.5 inline-flex items-center justify-center rounded-full p-1.5 text-slate-400 max-sm:-m-3.5 max-sm:p-3.5 transition-colors duration-fast hover:text-slate-700",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
           open && "text-slate-700"
         )}
       >
@@ -78,7 +78,7 @@ export default function InfoTip({
           id={id}
           role="note"
           className={cn(
-            "absolute top-full z-30 mt-2 block w-max max-w-[min(34ch,calc(100vw-2rem))] animate-slide-down rounded-lg border border-slate-200 bg-sheet px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-slate-700 shadow-pop",
+            "absolute top-full z-30 mt-2 block w-max max-w-[min(34ch,calc(100vw-2rem))] animate-slide-down rounded-lg border border-slate-200 bg-surface px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-slate-700 shadow-pop",
             alignRight ? "right-0" : "left-0"
           )}
         >

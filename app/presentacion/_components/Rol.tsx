@@ -8,8 +8,8 @@ export const CARRIL: Record<Carril, { label: string; clases: string }> = {
   jefe: { label: "Jefe de área", clases: "bg-slate-200 text-slate-900" },
   compras: { label: "Compras", clases: "bg-emerald-100 text-emerald-800" },
   gerencia: { label: "Gerencia", clases: "bg-amber-100 text-amber-900" },
-  panol: { label: "Pañol", clases: "bg-sheet text-slate-700 ring-1 ring-inset ring-slate-300" },
-  admin: { label: "Administrador", clases: "bg-ink text-on-ink" },
+  panol: { label: "Pañol", clases: "bg-surface text-slate-700 ring-1 ring-inset ring-slate-300" },
+  admin: { label: "Administrador", clases: "bg-inverse text-on-inverse" },
 };
 
 export function Rol({ carril, etiqueta, className }: { carril: Carril; etiqueta?: string; className?: string }) {

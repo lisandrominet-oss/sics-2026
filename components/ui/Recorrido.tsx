@@ -3,12 +3,12 @@ import { TRAMOS, recorridoDe, tramosDe, type EstadoTramo } from "@/lib/recorrido
 import type { SicStatus } from "@/lib/constants";
 
 // El recorrido de una SIC en cinco tramos (Emisor, Jefe de área, Compras, Gerencia, Pañol). Es el elemento propio de SICS:
-// hechos en tinta, el tramo actual en el amarillo de la marca, lo que falta en gris, un rechazo en rojo.
+// hechos en azul, el tramo actual en naranja de aviso ("acá está"), lo que falta en gris, un rechazo en rojo.
 const TEXTO_ESTADO: Record<EstadoTramo, string> = { hecho: "hecho", ahora: "en curso", falta: "pendiente", rechazado: "rechazado" };
 
 const BARRA: Record<EstadoTramo, string> = {
-  hecho: "bg-ink",
-  ahora: "bg-brand border-ink/40 dark:border-brand",
+  hecho: "bg-primary",
+  ahora: "bg-attention",
   falta: "bg-slate-200",
   rechazado: "bg-red-500",
 };

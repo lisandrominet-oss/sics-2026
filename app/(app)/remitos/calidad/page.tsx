@@ -39,8 +39,8 @@ export default async function CalidadPage() {
         eyebrow="Remitos y Despachos"
         title="Despachos esperando Calidad"
         info="Hasta que Calidad apruebe todos los ítems de un despacho no se puede confirmar la salida del camión."
+        tabs={<RemitosTabs active="calidad" role={role} />}
       />
-      <RemitosTabs active="calidad" role={role} />
 
       <div className="mt-5 space-y-4">
         {waiting.length === 0 ? (
