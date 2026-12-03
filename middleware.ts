@@ -81,7 +81,7 @@ export async function middleware(request: NextRequest) {
 
     if (hasRole && (path === "/login" || path === "/pendiente")) {
       const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
+      url.pathname = "/inicio";
       return NextResponse.redirect(url);
     }
 
@@ -89,7 +89,7 @@ export async function middleware(request: NextRequest) {
     const effectiveRole = profile?.role === "admin" && profile.acting_as_role ? profile.acting_as_role : profile?.role;
     if (hasRole && path.startsWith("/admin") && effectiveRole !== "admin") {
       const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
+      url.pathname = "/inicio";
       return NextResponse.redirect(url);
     }
 
@@ -97,7 +97,7 @@ export async function middleware(request: NextRequest) {
     const requiredModule = moduleForPath(path);
     if (hasRole && profile && requiredModule && !hasModule(profile, requiredModule)) {
       const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
+      url.pathname = "/inicio";
       return NextResponse.redirect(url);
     }
   }

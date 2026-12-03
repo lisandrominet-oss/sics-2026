@@ -16,6 +16,7 @@ import {
   IconFileText,
   IconFolder,
   IconGrid,
+  IconHome,
   IconMenu,
   IconPackage,
   IconPlusCircle,
@@ -282,7 +283,7 @@ export default function AppShell({
           >
             <IconMenu />
           </button>
-          <Link href="/dashboard" aria-label="Servicios Industriales: ir al Tablero" className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 lg:h-9">
+          <Link href="/inicio" aria-label="Servicios Industriales: ir al Inicio" className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 lg:h-9">
             <img src="/brand/isotipo-color.svg" alt="" className="h-7 w-auto" />
             <span className="hidden text-[15px] font-semibold text-slate-900 sm:inline">Servicios Industriales</span>
           </Link>
@@ -355,7 +356,7 @@ export default function AppShell({
           )}
         >
           <div className="flex items-center justify-between lg:hidden">
-            <Link href="/dashboard" className="flex items-center gap-2 px-1" aria-label="Servicios Industriales: ir al Tablero">
+            <Link href="/inicio" className="flex items-center gap-2 px-1" aria-label="Servicios Industriales: ir al Inicio">
               <img src="/brand/isotipo-color.svg" alt="" className="h-7 w-auto" />
               <span className="text-[15px] font-semibold text-slate-900">Servicios Industriales</span>
             </Link>
@@ -371,7 +372,8 @@ export default function AppShell({
 
           <nav className="mt-4 flex-1 space-y-0.5 lg:mt-0">
             <p className={cn("px-2.5 pb-1 text-xs font-medium text-slate-500", c && "lg:sr-only")}>Principal</p>
-            <NavLink href="/dashboard" label="Tablero" icon={<IconGrid />} collapsed={c} />
+            <NavLink href="/inicio" label="Inicio" icon={<IconHome />} collapsed={c} />
+            <NavLink href="/dashboard" label="SIC" icon={<IconGrid />} collapsed={c} />
             {CAN_CREATE_SIC.includes(role) && (
               <NavLink href="/sic/nueva" label="Nueva SIC" icon={<IconPlusCircle />} collapsed={c} />
             )}

@@ -12,9 +12,9 @@ export default function NotFound() {
         <p className="mt-2 text-pretty text-sm text-slate-500">
           El enlace puede estar mal escrito, o el registro ya no existe o no tenés acceso a verlo.
         </p>
-        <Link href="/dashboard" className={buttonClass({ className: "mt-6" })}>
+        <Link href="/inicio" className={buttonClass({ className: "mt-6" })}>
           <IconArrowLeft />
-          Volver al tablero
+          Volver al inicio
         </Link>
       </div>
     </div>

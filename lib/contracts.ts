@@ -123,3 +123,26 @@ export function isRenewalAlertActive(contract: { end_date: string; notice_days: 
   const days = daysUntil(noticeDeadline(contract));
   return days <= 60;
 }
+
+// Avisos sin atender de Contratos (renovación, documentos por vencer y cuotas con diferencia). Lo usan la lista de
+// Contratos y el Inicio, para que las dos muestren la misma cifra. Los contratos anulados no generan avisos.
+export const CONTRACT_ALERT_WINDOW_DAYS = 60;
+
+export function contractAlerts<
+  C extends { id: string; end_date: string; notice_days: number; returned: boolean; voided_at?: string | null; renewal_type: ContractRenewalType },
+  D extends { id: string; contract_id: string | null; expires_at: string | null },
+  I extends { id: string; contract_id: string; status: ContractInstallmentStatus },
+>(input: { contracts: C[]; documents: D[]; installments: I[]; attended: { kind: string; target_id: string }[] }) {
+  const attended = new Set(input.attended.map((a) => `${a.kind}:${a.target_id}`));
+  const voided = new Set(input.contracts.filter((c) => c.voided_at).map((c) => c.id));
+  const renewal = input.contracts.filter((c) => isRenewalAlertActive(c) && !attended.has(`renovacion:${c.id}`));
+  const documents = input.documents.filter((d) => {
+    if (!d.expires_at || attended.has(`documento:${d.id}`)) return false;
+    if (d.contract_id && voided.has(d.contract_id)) return false;
+    return daysUntil(new Date(d.expires_at + "T00:00:00")) <= CONTRACT_ALERT_WINDOW_DAYS;
+  });
+  const differences = input.installments.filter(
+    (inst) => inst.status === "con_diferencia" && !voided.has(inst.contract_id) && !attended.has(`diferencia:${inst.id}`)
+  );
+  return { renewal, documents, differences, total: renewal.length + documents.length + differences.length };
+}

@@ -359,3 +359,12 @@ export function IconBan({ className = "h-4 w-4" }: { className?: string }) {
     </svg>
   );
 }
+
+export function IconHome({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={className}>
+      <path d="M4 10.5 12 4l8 6.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6 9v9.5a1.5 1.5 0 0 0 1.5 1.5H10v-5.5h4V20h2.5a1.5 1.5 0 0 0 1.5-1.5V9" strokeLinejoin="round" />
+    </svg>
+  );
+}

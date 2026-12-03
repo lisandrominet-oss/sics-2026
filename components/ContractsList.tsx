@@ -14,12 +14,12 @@ import {
   CONTRACT_DISPLAY_STATUS_TONES,
   CONTRACT_DISPLAY_STATUS_LABELS,
   CONTRACT_ITEM_TYPE_LABELS,
+  contractAlerts,
   contractDisplayStatus,
   daysUntil,
   formatArs,
   formatDateOnly,
   formatUsd,
-  isRenewalAlertActive,
   noticeDeadline,
   type ContractDisplayStatus,
   type ContractItemType,
@@ -61,8 +61,6 @@ export type InvoiceLine = {
   invoice: { kind: Database["public"]["Enums"]["provider_invoice_kind"]; status: string } | null;
 };
 
-const ALERT_WINDOW_DAYS = 60;
-
 function diasTxt(n: number) {
   return `${n} ${n === 1 ? "día" : "días"}`;
 }
@@ -98,7 +96,6 @@ export default function ContractsList({
   const [attending, setAttending] = useState<string | null>(null);
   const [openPanel, setOpenPanel] = useState<PanelKey | null>(null);
 
-  const attendedSet = useMemo(() => new Set(attendedAlerts.map((a) => `${a.kind}:${a.target_id}`)), [attendedAlerts]);
 
   function latestRate(itemId: string): ContractItemRate | null {
     const itemRates = rates.filter((r) => r.item_id === itemId);
@@ -122,8 +119,7 @@ export default function ContractsList({
   const isHistoryStatus = (st: ContractDisplayStatus) => st === "devuelto" || st === "anulado";
   const activeCount = summaries.filter((s) => !isHistoryStatus(s.status)).length;
   const historyCount = summaries.length - activeCount;
-  // Los contratos anulados no cuentan para nada (ni "de N" ni avisos).
-  const voidedIds = useMemo(() => new Set(contracts.filter((c) => c.voided_at).map((c) => c.id)), [contracts]);
+  // Los contratos anulados no cuentan para nada (ni "de N" ni avisos: ver contractAlerts).
   const countedContracts = summaries.filter((s) => s.status !== "anulado").length;
   // Al cambiar de pestaña el filtro de estado puede quedar fuera de lugar: se ignora en Historial (todo es "Devuelto").
   const activeStatusFilter = inHistory ? "" : statusFilter;
@@ -196,17 +192,12 @@ export default function ContractsList({
   if (activePanel) lastPanel.current = activePanel;
   const desktopPanel = activePanel ?? lastPanel.current;
 
-  const renewalAlerts = contracts.filter((c) => isRenewalAlertActive(c) && !attendedSet.has(`renovacion:${c.id}`));
-  const documentAlerts = documents.filter((d) => {
-    if (!d.expires_at || attendedSet.has(`documento:${d.id}`)) return false;
-    if (d.contract_id && voidedIds.has(d.contract_id)) return false;
-    const days = daysUntil(new Date(d.expires_at + "T00:00:00"));
-    return days <= ALERT_WINDOW_DAYS;
-  });
-  const differenceAlerts = installments.filter(
-    (inst) => inst.status === "con_diferencia" && !voidedIds.has(inst.contract_id) && !attendedSet.has(`diferencia:${inst.id}`)
-  );
-  const totalAlerts = renewalAlerts.length + documentAlerts.length + differenceAlerts.length;
+  const {
+    renewal: renewalAlerts,
+    documents: documentAlerts,
+    differences: differenceAlerts,
+    total: totalAlerts,
+  } = contractAlerts({ contracts, documents, installments, attended: attendedAlerts });
 
   async function attend(kind: string, targetId: string) {
     setAttending(`${kind}:${targetId}`);

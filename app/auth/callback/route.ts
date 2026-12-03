@@ -10,10 +10,10 @@ export async function GET(request: NextRequest) {
   if (code) {
     // La cookie de sesión se escribe directo sobre la respuesta que vamos a
     // devolver (en vez de vía next/headers cookies(), como hace
-    // lib/supabase/server.ts) para garantizar que el redirect a /dashboard
+    // lib/supabase/server.ts) para garantizar que el redirect a /inicio
     // ya la lleve puesta y el middleware no rebote al usuario a /login en la
     // primera pasada.
-    const response = NextResponse.redirect(`${origin}/dashboard`);
+    const response = NextResponse.redirect(`${origin}/inicio`);
     const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
       cookies: {
         getAll() {

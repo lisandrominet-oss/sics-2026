@@ -42,12 +42,14 @@ Los colores se definen **solo** en `app/globals.css` (y el color de la barra del
 1. **Barra superior** (`AppShell`): blanca, 48 px, fija. Isotipo + "Servicios Industriales · Compras", búsqueda de SIC (va al Tablero con `?q=`), "Ver como" (solo admin), notificaciones y menú de usuario (Preferencias, Cerrar sesión).
 2. **Menú lateral**: blanco, 240 px, plegable a íconos (preferencia en `localStorage`, `sc_nav_collapsed`); drawer en celular. Las condiciones de cada ítem (rol, módulos, `showObras`) son las de siempre: el menú oculta enlaces, no controla acceso.
 3. **Cabecera de página** (`PageHeader`): banda blanca de borde a borde (`.page-band`), primer elemento de la página. Migas (`breadcrumbs`), título + `status`, `description` (datos), acciones a la derecha (1 primaria + secundarias), `content` (datos clave, recorrido: página de objeto) y `tabs` al pie.
-4. **Área de trabajo**: fondo `canvas`, relleno 24 px, paneles separados 16 px. La página scrollea como documento (sin paneles con scroll interno, salvo tablas anchas en horizontal).
+4. **Portada** (`/inicio`, estilo launchpad): es adonde llevan el login, "/" y el isotipo. Banda azul suave (`.hero-band`, `primary-soft`) con saludo, búsqueda de SIC y "Nueva SIC"; encima se apoya la tarjeta de resumen con pestañas (Resumen: cifras grandes en peso light con separadores punteados; Módulos: accesos) y debajo tres indicadores: SIC por estado (aro), compras concretadas por mes (línea, monto de SIC cerradas por fecha de cierre; sin permiso de montos, cantidad) y actividad pendiente (5 SIC que esperan tu acción). El naranja `attention` marca solo lo que espera tu acción. El Tablero (`/dashboard`) figura en el menú como "SIC".
+5. **Área de trabajo**: fondo `canvas`, relleno 24 px, paneles separados 16 px. La página scrollea como documento (sin paneles con scroll interno, salvo tablas anchas en horizontal).
 
 ## 6. Inventario (usar siempre estos; lo que falte se agrega acá, no en una pantalla)
 - `components/ui/*`: `Button`/`buttonClass` (primary, secondary, ghost, link, danger, danger-outline, warning), `Badge`, `Card`/`cardClass`, `TableCard`, `PageHeader`, `Modal`, `Menu`, `InfoTip`, `InfoItem`, `Field`, `EmptyState`, `Skeleton`/`LoadingFrame`, `Pagination`, `Recorrido`, `Avance`, `AppToaster` (Sonner, `lib/notify.ts`), `useConfirm`.
 - `lib/ui.ts`: `inputClass`, `inputCompactClass`, `filterClass`, `labelClass`, `eyebrowClass`, `numClass`, `tabListClass`/`tabClass`/`tabCountClass` (pestañas), `segmentClass` (filtro segmentado), `tableClass`/`theadClass`/`thClass`/`tdClass`/`trClass`/`numCellClass` (tablas).
 - Tablas: cabecera `bg-slate-100` 13 px, importes a la derecha con cifras tabulares, filas con línea `slate-200` y resaltado al pasar el mouse. `.tabla-fija-1` fija la primera columna en celular.
+- Gráficos (`components/charts/*`): `DonutChart` (aro con total al centro y leyenda con cantidad y %) y `LineChart` (una serie con puntos, eje de 3 marcas). Se dibujan en el servidor, sin librerías ni JS, con colores de tokens (`currentColor` + clase de texto); tabla `sr-only` con los datos. Paleta del aro de estados: en aprobación `amber-500`, en Compras `primary/60`, en recepción `primary-hover`, cerradas `emerald-500`, anuladas o rechazadas `slate-300` (validada con daltonismo). Una serie por línea; nunca dos ejes.
 - Los `loading.tsx` usan `HeaderSkeleton` (misma banda que `PageHeader`) y paneles con `shadow-card`.
 
 ## 7. Prohibido
@@ -61,3 +63,4 @@ Los colores se definen **solo** en `app/globals.css` (y el color de la barra del
 - Regenerar las capturas de `/presentacion` (`node scripts/capturas-presentacion.js`, necesita sesión).
 - Pestañas de Contratos y Personal: hoy van dentro del contenido (debajo de la cabecera); podrían subir a la banda.
 - Tabla compartida (DataTable) si aparecen más listados iguales.
+- Inicio: los conteos por estado son `count` exactos; los cierres del período salen de `sic_events` (paso a "cerrada"). Supabase corta en 1000 filas: si los cierres de 12 meses se acercan, pasar a una RPC.

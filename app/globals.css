@@ -237,6 +237,12 @@ input[type="file"]:disabled::file-selector-button {
   box-shadow: 0 0 0 100vmax rgb(var(--surface)), 0 1px 0 100vmax rgb(var(--slate-300)); /* taste-skill-ignore */
   clip-path: inset(0 -100vmax -1px);
 }
+/* Banda de la portada (Inicio): de borde a borde como .page-band, en azul suave, para que el resumen se apoye encima. */
+.hero-band {
+  background-color: rgb(var(--primary-soft));
+  box-shadow: 0 0 0 100vmax rgb(var(--primary-soft)); /* taste-skill-ignore */
+  clip-path: inset(0 -100vmax);
+}
 /* El primer bloque después de la cabecera no suma su margen superior: el espacio ya lo da la banda (24 px). */
 .page-band + * {
   margin-top: 0 !important;
