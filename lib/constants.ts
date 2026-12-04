@@ -34,7 +34,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export const SORT_OPTIONS = [
   { value: "updated_at", label: "Última actualización" },
   { value: "created_at", label: "Fecha de ingreso" },
-  { value: "needed_by_date", label: "Fecha exigida" },
+  { value: "needed_by_date", label: "Fecha límite" },
   { value: "final_amount", label: "Monto" },
   { value: "department", label: "Área" },
   { value: "status", label: "Estado" },

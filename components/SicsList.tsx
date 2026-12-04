@@ -3,15 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import EmptyState from "@/components/ui/EmptyState";
-import Badge from "@/components/ui/Badge";
 import Button, { buttonClass } from "@/components/ui/Button";
 import { notify } from "@/lib/notify";
-import { IconArrowRight } from "@/components/icons";
-import Avatar from "@/components/ui/Avatar";
 import { RecorridoTira } from "@/components/ui/Recorrido";
 import { PENDING_STATUSES_BY_ROLE } from "@/lib/pendingSics";
 import { NO_DEADLINE_STATUSES, deadlineText } from "@/lib/plazo";
-import { numClass } from "@/lib/ui";
+import { colDividerClass, numClass } from "@/lib/ui";
 import { createClient } from "@/lib/supabase/client";
 import { downloadSicsXlsx, type SicExportRow } from "@/lib/exportSics";
 import { fetchNodePaths } from "@/lib/obras";
@@ -141,9 +138,13 @@ export default function SicsList({
     }
   }
 
-  const cols = [canExport ? "1.25rem" : null, "10.5rem", "minmax(0,1fr)", "13rem", showAmount ? "6.5rem" : null, "7rem", "4.5rem"]
+  // Una línea por SIC (tipo planilla): código, asunto, dónde está, monto y fecha límite. Los anchos incluyen el relleno de la celda.
+  const cols = [canExport ? "3rem" : null, "13.25rem", "minmax(0,1fr)", "18.5rem", showAmount ? "8.5rem" : null, "7.5rem"]
     .filter(Boolean)
     .join(" ");
+  // Celda de escritorio: relleno propio y línea vertical a la izquierda (salvo la primera), como en una tabla.
+  const cell = (first: boolean, extra = "") =>
+    `hidden min-w-0 items-center xl:flex xl:px-3 xl:py-1.5 xl:last:pr-4 ${first ? "xl:pl-4" : colDividerClass} ${extra}`;
 
   return (
     <div>
@@ -164,15 +165,14 @@ export default function SicsList({
         {sics.length > 0 && (
           <div
             style={{ "--cols": cols } as React.CSSProperties}
-            className="hidden min-h-10 items-center gap-x-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-[13px] font-medium text-slate-600 xl:grid xl:[grid-template-columns:var(--cols)]"
+            className="hidden min-h-9 border-b border-slate-200 bg-slate-100 text-[13px] font-medium text-slate-600 xl:grid xl:[grid-template-columns:var(--cols)]"
           >
-            {canExport && <span />}
-            <span>Código</span>
-            <span>Asunto</span>
-            <span>Dónde está</span>
-            {showAmount && <span className="text-right">Monto</span>}
-            <span>Se necesita</span>
-            <span />
+            {canExport && <span className={cell(true)} />}
+            <span className={cell(!canExport)}>Código</span>
+            <span className={cell(false)}>Asunto</span>
+            <span className={cell(false)}>Dónde está</span>
+            {showAmount && <span className={cell(false, "justify-end")}>Monto</span>}
+            <span className={cell(false)}>Fecha límite</span>
           </div>
         )}
         <ul>
@@ -184,26 +184,24 @@ export default function SicsList({
             const urgent = days !== null && (days < 0 || (pending && days <= 2));
             const requesterName = sic.requester?.full_name ?? sic.requester?.email ?? null;
             const amount = showAmount ? formatAmount(sic.finance?.final_amount ?? null, sic.currency) : null;
-            const typeBadges = (
-              <>
-                {sic.purchase_type === "directa" && (
-                  <Badge tone="sky" size="sm">
-                    Directa
-                  </Badge>
-                )}
-                {sic.purchase_type === "cuenta_corriente" && (
-                  <Badge tone="violet" size="sm">
-                    Cta. cte.
-                  </Badge>
-                )}
-              </>
-            );
-            // Ítem de la obra: el código, con el nombre completo al pasar el mouse.
-            const obraChip = sic.project_node && (
-              <span title={`Ítem de obra: ${sic.project_node.code} · ${sic.project_node.name}`} className="shrink-0">
-                <Badge tone="neutral" size="sm" className={numClass}>
-                  {sic.project_node.code}
-                </Badge>
+            // Lo que no entra en la fila de una línea queda en el tooltip de la fila (y completo en el detalle de la SIC).
+            const tooltip = [
+              sic.subject,
+              `Estado: ${STATUS_LABELS[sic.status]}`,
+              days !== null && `Fecha límite: ${formatSqlDate(sic.needed_by_date!)} (${deadlineText(days).toLowerCase()})`,
+              requesterName && `Solicitante: ${[requesterName, sic.department].filter(Boolean).join(" · ")}`,
+              sic.on_behalf_of && `A pedido de: ${sic.on_behalf_of}`,
+              sic.purchase_type === "directa" && "Compra directa",
+              sic.purchase_type === "cuenta_corriente" && "Cuenta corriente",
+              sic.project_node && `Ítem de obra: ${sic.project_node.code} · ${sic.project_node.name}`,
+              `Actualizada ${formatDate(sic.updated_at)}`,
+            ]
+              .filter(Boolean)
+              .join("\n");
+            const dot = pending && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-attention" />;
+            const needed = sic.needed_by_date && (
+              <span className={`${numClass} ${urgent ? "font-medium text-amber-800" : "text-slate-700"}`}>
+                {formatSqlDate(sic.needed_by_date)}
               </span>
             );
             const checkbox = exportable && (
@@ -219,95 +217,61 @@ export default function SicsList({
               <li
                 key={sic.id}
                 style={{ animationDelay: `${Math.min(index, 5) * 30}ms`, "--cols": cols } as React.CSSProperties}
-                className={`group relative animate-row-in border-b border-slate-200 px-4 py-3.5 transition-colors last:border-b-0 hover:bg-slate-50 xl:grid xl:items-center xl:gap-x-4 xl:py-2.5 xl:[grid-template-columns:var(--cols)] ${
+                className={`relative animate-row-in border-b border-slate-200 px-4 py-2.5 text-[13px] transition-colors last:border-b-0 hover:bg-slate-50 xl:grid xl:min-h-10 xl:p-0 xl:[grid-template-columns:var(--cols)] ${
                   pending ? "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-attention before:content-['']" : ""
                 }`}
               >
+                {/* El enlace cubre toda la fila; su title muestra lo que no entra en una línea. */}
                 <Link
                   href={`/sic/${sic.id}`}
                   prefetch={false}
+                  title={tooltip}
                   aria-label={`Abrir ${sic.code}: ${sic.subject}`}
                   className="absolute inset-0 z-0 focus-visible:outline-offset-[-2px]"
                 />
 
-                {/* Celular y tablet: bloque de tres líneas. */}
+                {/* Celular y tablet: bloque compacto de tres líneas. */}
                 <div className="flex gap-3 xl:hidden">
                   {checkbox}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-slate-900 ${numClass}`}>
-                        {sic.code}
-                        {typeBadges}
-                        {obraChip}
+                    <div className="flex items-center justify-between gap-3">
+                      <p className={`flex min-w-0 items-center gap-1.5 font-medium text-slate-900 ${numClass}`}>
+                        <span className="truncate">{sic.code}</span>
+                        {dot}
+                        {pending && <span className="sr-only"> (espera tu acción)</span>}
                       </p>
-                      {sic.needed_by_date && (
-                        <span className={`shrink-0 text-[13px] ${numClass} ${urgent ? "font-medium text-amber-800" : "text-slate-500"}`}>
-                          Necesaria: {formatSqlDate(sic.needed_by_date)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 line-clamp-2 break-words text-sm text-slate-800" title={sic.subject}>
-                      {sic.subject}
-                    </p>
-                    <p className="mt-0.5 truncate text-[13px] text-slate-500">
-                      {[requesterName, sic.department].filter(Boolean).join(" · ")}
-                    </p>
-                    {sic.on_behalf_of && <p className="truncate text-[13px] text-amber-800">A pedido de: {sic.on_behalf_of}</p>}
-                    {pending && <p className="mt-2 text-[13px] font-medium text-slate-900">Espera tu acción</p>}
-                    <div className="mt-2 flex items-center justify-between gap-3">
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <RecorridoTira status={sic.status} />
-                        <span className="truncate text-[13px] text-slate-500">{STATUS_LABELS[sic.status]}</span>
+                      <span className="shrink-0">
+                        {sic.needed_by_date && <span className="sr-only">Fecha límite: </span>}
+                        {needed}
                       </span>
-                      {amount && <span className={`shrink-0 text-sm text-slate-700 ${numClass}`}>{amount}</span>}
                     </div>
-                    <p className={`mt-1 text-xs text-slate-500 ${numClass}`}>Actualizada {formatDate(sic.updated_at)}</p>
+                    <p className="mt-0.5 truncate text-sm text-slate-900">{sic.subject}</p>
+                    <div className="mt-1 flex items-center justify-between gap-3">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <RecorridoTira status={sic.status} />
+                        <span className="truncate text-slate-500">{STATUS_LABELS[sic.status]}</span>
+                      </span>
+                      {amount && <span className={`shrink-0 text-slate-700 ${numClass}`}>{amount}</span>}
+                    </div>
                   </div>
                 </div>
 
-                {/* Escritorio ancho: una fila de tabla. */}
-                {canExport && <span className="hidden xl:block">{checkbox}</span>}
-                <p className={`hidden text-sm font-medium text-slate-900 xl:block ${numClass}`}>
-                  {sic.code}
+                {/* Escritorio ancho: una fila de planilla. */}
+                {canExport && <span className={cell(true)}>{checkbox}</span>}
+                <p className={cell(!canExport, `gap-1.5 font-medium text-slate-900 ${numClass}`)}>
+                  <span className="truncate">{sic.code}</span>
+                  {dot}
                   {pending && <span className="sr-only"> (espera tu acción)</span>}
                 </p>
-                <div className="hidden min-w-0 xl:block">
-                  <p className="truncate text-sm text-slate-900" title={sic.subject}>
-                    {sic.subject}
-                  </p>
-                  <p className="mt-0.5 flex min-w-0 items-center gap-2 text-[13px] text-slate-500">
-                    {requesterName && <Avatar nombre={requesterName} className="h-5 w-5 text-[10px]" />}
-                    <span className="truncate">{[requesterName, sic.department].filter(Boolean).join(" · ")}</span>
-                    {typeBadges}
-                    {obraChip}
-                  </p>
-                  {sic.on_behalf_of && <p className="truncate text-[13px] text-amber-800">A pedido de: {sic.on_behalf_of}</p>}
-                </div>
-                <div className="hidden xl:block">
+                <p className={cell(false, "text-slate-900")}>
+                  <span className="truncate">{sic.subject}</span>
+                </p>
+                <p className={cell(false, "gap-2")}>
                   <RecorridoTira status={sic.status} />
-                  <p className="mt-1.5 truncate text-[13px] text-slate-500" title={STATUS_LABELS[sic.status]}>
-                    {STATUS_LABELS[sic.status]}
-                  </p>
-                  <p className={`text-xs text-slate-400 ${numClass}`}>{formatDate(sic.updated_at)}</p>
-                </div>
-                {showAmount && <p className={`hidden text-right text-sm text-slate-700 xl:block ${numClass}`}>{amount}</p>}
-                <div className={`hidden text-sm xl:block ${numClass}`}>
-                  <p className="text-slate-900">{sic.needed_by_date ? formatSqlDate(sic.needed_by_date) : ""}</p>
-                  {days !== null && (
-                    <p className={`text-xs ${urgent ? "font-medium text-amber-800" : "text-slate-500"}`}>{deadlineText(days)}</p>
-                  )}
-                </div>
-                {/* pointer-events-none: el enlace de la fila cubre todo; esto es solo el dibujo de la acción. */}
-                <span className="pointer-events-none hidden justify-end xl:flex">
-                  {pending ? (
-                    <span className={buttonClass({ size: "sm" })}>Revisar</span>
-                  ) : (
-                    <span className="flex items-center gap-1 text-sm font-medium text-slate-500 transition-transform duration-base ease-out-expo group-hover:translate-x-0.5 group-hover:text-slate-900">
-                      Ver
-                      <IconArrowRight />
-                    </span>
-                  )}
-                </span>
+                  <span className="truncate text-slate-600">{STATUS_LABELS[sic.status]}</span>
+                </p>
+                {showAmount && <p className={cell(false, `justify-end text-slate-700 ${numClass}`)}>{amount}</p>}
+                <p className={cell(false)}>{needed}</p>
               </li>
             );
           })}

@@ -16,7 +16,7 @@ import { hasModule } from "@/lib/modules";
 import { PENDING_STATUSES_BY_ROLE, applyPendingFilter, getPendingSicsCount } from "@/lib/pendingSics";
 
 // SIC por página del Tablero: solo se traen esas filas (?pagina=N); el resto queda a un clic.
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 25;
 const SORT_COLUMNS = new Set(SORT_OPTIONS.map((o) => o.value));
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -189,15 +189,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
 
       {/* Lo primero que se lee: cuántas esperan una acción tuya (el mismo conteo de "Pendientes de mi acción"). */}
       {pendingCount > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-amber-300 bg-attention-soft px-4 py-3">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-attention" />
-          <p className={`min-w-0 flex-1 text-sm text-attention-strong ${numClass}`}>
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-300 bg-attention-soft px-4 py-1.5">
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-attention" />
+          <p className={`min-w-0 flex-1 text-[13px] text-attention-strong ${numClass}`}>
             <span className="font-semibold">
               {pendingCount} {pendingLabel} tu acción.
             </span>
           </p>
           {!showPending && (
-            <Link href={dashHref({ filter: "mia" })} className={buttonClass({ size: "sm" })}>
+            <Link href={dashHref({ filter: "mia" })} className={buttonClass({ variant: "link" })}>
               Ver pendientes
             </Link>
           )}
@@ -205,7 +205,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
       )}
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-card">
-        <div className="space-y-3 border-b border-slate-200 px-4 py-3">
+        {/* Filtros en una sola fila: píldoras a la izquierda, buscador y orden a la derecha (bajan solos si no entran). */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-2.5">
           <div className="flex flex-wrap gap-1.5">
             <FilterTab
               href={dashHref({ vista })}
@@ -233,10 +234,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
 
           <Suspense
             fallback={
-              <div className="flex flex-wrap items-center gap-2" aria-hidden="true">
-                <Skeleton className="h-10 min-w-[16rem] flex-1 rounded-lg" />
-                <Skeleton className="h-10 w-52 rounded-lg" />
-                <Skeleton className="h-10 w-36 rounded-lg" />
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" aria-hidden="true">
+                <Skeleton className="h-8 min-w-[16rem] flex-1 rounded-lg" />
+                <Skeleton className="h-8 w-52 rounded-lg" />
+                <Skeleton className="h-8 w-9 rounded-lg" />
               </div>
             }
           >

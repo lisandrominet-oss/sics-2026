@@ -74,8 +74,8 @@ export default function DashboardControls({
   }, [query]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="relative min-w-[min(16rem,100%)] flex-1">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <div className="relative min-w-[min(12rem,100%)] flex-1">
         <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
           value={query}
@@ -90,7 +90,7 @@ export default function DashboardControls({
           value={projectId}
           onChange={(e) => pushParams({ proyecto: e.target.value || null, item: null })}
           aria-label="Filtrar por proyecto"
-          className="min-h-11 max-w-full rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm text-slate-700 sm:min-h-8 sm:max-w-[14rem] transition-colors hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="min-h-11 max-w-full rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm text-slate-700 sm:min-h-8 sm:max-w-[12rem] transition-colors hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="">Todos los proyectos</option>
           <option value={PROJECT_TALLER}>Taller (sin proyecto)</option>
@@ -108,21 +108,25 @@ export default function DashboardControls({
       <select
         value={sort}
         onChange={(e) => pushParams({ sort: e.target.value })}
+        aria-label="Ordenar por"
+        title="Ordenar por"
         className="min-h-11 rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm text-slate-700 sm:min-h-8 transition-colors hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
       >
         {sortOptionsFor(role).map((opt) => (
           <option key={opt.value} value={opt.value}>
-            Ordenar por: {opt.label}
+            {opt.label}
           </option>
         ))}
       </select>
 
       <Button
         variant="secondary"
+        className="px-3"
         onClick={() => pushParams({ dir: dir === "asc" ? "desc" : "asc" })}
-        title={dir === "asc" ? "Ascendente" : "Descendente"}
+        title={dir === "asc" ? "Orden ascendente" : "Orden descendente"}
+        aria-label={dir === "asc" ? "Orden ascendente (cambiar a descendente)" : "Orden descendente (cambiar a ascendente)"}
       >
-        {dir === "asc" ? "↑ Ascendente" : "↓ Descendente"}
+        <span aria-hidden="true">{dir === "asc" ? "↑" : "↓"}</span>
       </Button>
     </div>
   );

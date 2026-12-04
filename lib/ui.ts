@@ -42,5 +42,7 @@ export const theadClass = "bg-slate-100 text-left text-[13px] font-medium text-s
 export const thClass = "h-10 px-3 font-medium first:pl-4 last:pr-4";
 export const tdClass = "px-3 py-2.5 align-middle first:pl-4 last:pr-4";
 export const trClass = "border-t border-slate-200 transition-colors duration-fast hover:bg-slate-50";
+// Línea vertical entre columnas (tablas de trabajo: Tablero de SIC, artículos de la SIC). Va en cada celda salvo la primera.
+export const colDividerClass = "border-l border-slate-200";
 // Celda numérica (importes, cantidades): a la derecha y con cifras tabulares.
 export const numCellClass = "text-right tabular-nums";

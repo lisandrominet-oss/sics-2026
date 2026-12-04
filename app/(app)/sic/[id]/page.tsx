@@ -26,7 +26,7 @@ import { cardClass } from "@/components/ui/Card";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import { cn } from "@/lib/cn";
-import { eyebrowClass, numClass } from "@/lib/ui";
+import { colDividerClass, eyebrowClass, numClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/lib/ui";
 import { NO_DEADLINE_STATUSES, deadlineText } from "@/lib/plazo";
 import { RecorridoPasos, textoRecorrido } from "@/components/ui/Recorrido";
 import { recorridoDe } from "@/lib/recorrido";
@@ -98,6 +98,14 @@ export default async function SicDetailPage({
   const provider = sic.provider as { name: string } | null;
   const activeItems = (items ?? []).filter((it) => it.review_status === "activo");
   const rejectedCount = (items ?? []).length - activeItems.length;
+  // Columnas opcionales de la tabla de artículos: solo si algún artículo las usa.
+  const showRefCol = (items ?? []).some(
+    (it) => it.reference_link || filesWithUrls.some((f) => f.item_id === it.id && f.file_type === "referencia")
+  );
+  const showCertCol = (items ?? []).some((it) => it.requires_quality_cert);
+  const showReceivedCol = activeItems.some((it) => it.received_quantity > 0 || it.cancelled_quantity > 0);
+  // Celdas de la tabla de artículos alineadas arriba (las especificaciones pueden ocupar varias líneas).
+  const itemTd = tdClass.replace("align-middle", "align-top");
   const isCurrentAccount = sic.purchase_type === "cuenta_corriente";
   const isDirect = sic.purchase_type === "directa";
   const activeProviders = (ccProviders ?? []) as { id: string; name: string; has_current_account: boolean }[];
@@ -242,7 +250,7 @@ export default async function SicDetailPage({
               </div>
             )}
             <div>
-              <p className={eyebrowClass}>Necesaria</p>
+              <p className={eyebrowClass}>Fecha límite</p>
               <p className={`${numClass} mt-1.5 flex items-center gap-2 text-base font-medium text-slate-800`}>
                 {sic.needed_by_date ? formatSqlDate(sic.needed_by_date) : "—"}
                 {daysLeft !== null && (
@@ -387,66 +395,103 @@ export default async function SicDetailPage({
                 {rejectedCount > 0 && ` · ${rejectedCount} ${rejectedCount === 1 ? "rechazado" : "rechazados"}`}
               </span>
             </div>
-            <ul className="divide-y divide-slate-200">
-              {(items ?? []).map((item, i) => {
-                const itemFile = filesWithUrls.find((f) => f.item_id === item.id && f.file_type === "referencia");
-                const itemCertFiles = filesWithUrls.filter(
-                  (f) => f.item_id === item.id && f.file_type === "certificado_calidad"
-                );
-                const rejected = item.review_status === "rechazado";
-                return (
-                  <li key={item.id} className={`flex items-start gap-3 px-4 py-3.5 ${rejected ? "bg-red-50" : ""}`}>
-                    <span className={`${numClass} mt-0.5 w-5 shrink-0 text-[13px] text-slate-500`}>
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className={`font-medium [overflow-wrap:anywhere] ${rejected ? "text-slate-400 line-through" : "text-slate-800"}`}>
-                        {item.description}
-                      </p>
-                      {item.specs && <p className="mt-0.5 whitespace-pre-line text-slate-500 [overflow-wrap:anywhere]">{item.specs}</p>}
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-                        {rejected && (
-                          <span className="rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 font-medium text-red-700 [overflow-wrap:anywhere]">
-                            Rechazado, no se compra{item.review_note ? `: ${item.review_note}` : ""}
-                          </span>
-                        )}
-                        {!rejected && item.review_note && sic.status === "en_observacion" && (
-                          <span className="rounded-lg bg-attention-soft px-2 py-0.5 font-medium text-attention-strong [overflow-wrap:anywhere]">
-                            Observación: {item.review_note}
-                          </span>
-                        )}
-                        {item.reference_link && (
-                          <a href={item.reference_link} target="_blank" className="text-primary hover:underline">
-                            Link de referencia
-                          </a>
-                        )}
-                        {itemFile && <FilePreview url={itemFile.url} fileName={itemFile.file_name} />}
-                      </div>
-                      {item.requires_quality_cert && (
-                        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-                          <span className="font-medium text-slate-500">Certificado de calidad:</span>
-                          {itemCertFiles.length === 0 ? (
-                            <span className="rounded-lg bg-attention-soft px-2 py-0.5 font-medium text-attention-strong">Pendiente</span>
-                          ) : (
-                            itemCertFiles.map((f) => (
-                              <FilePreview key={f.id} url={f.url} fileName={f.file_name} label="Ver" />
-                            ))
+            {/* Tabla de artículos: columnas fijas y líneas entre columnas; las opcionales solo aparecen si algún artículo las usa. */}
+            <div className="overflow-x-auto">
+              <table className={cn(tableClass, "min-w-[34rem]")}>
+                <thead className={theadClass}>
+                  <tr>
+                    <th scope="col" className={cn(thClass, "w-14 text-right")}>N°</th>
+                    <th scope="col" className={cn(thClass, colDividerClass)}>Artículo</th>
+                    {showRefCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Referencia</th>}
+                    {showCertCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Cert. de calidad</th>}
+                    <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Cantidad</th>
+                    {showReceivedCol && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Recibido</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(items ?? []).map((item, i) => {
+                    const itemFile = filesWithUrls.find((f) => f.item_id === item.id && f.file_type === "referencia");
+                    const itemCertFiles = filesWithUrls.filter(
+                      (f) => f.item_id === item.id && f.file_type === "certificado_calidad"
+                    );
+                    const rejected = item.review_status === "rechazado";
+                    const empty = <span className="text-slate-400">-</span>;
+                    return (
+                      <tr key={item.id} className={rejected ? "border-t border-slate-200 bg-red-50" : trClass}>
+                        <td className={cn(itemTd, numClass, "text-right text-slate-500")}>{i + 1}</td>
+                        <td className={cn(itemTd, colDividerClass)}>
+                          <p className={`font-medium [overflow-wrap:anywhere] ${rejected ? "text-slate-400 line-through" : "text-slate-900"}`}>
+                            {item.description}
+                          </p>
+                          {item.specs && <p className="mt-0.5 whitespace-pre-line text-slate-500 [overflow-wrap:anywhere]">{item.specs}</p>}
+                          {rejected && (
+                            <p className="mt-1.5 text-xs font-medium text-red-700 [overflow-wrap:anywhere]">
+                              Rechazado, no se compra{item.review_note ? `: ${item.review_note}` : ""}
+                            </p>
                           )}
-                        </div>
-                      )}
-                    </div>
-                    <p className={`${numClass} shrink-0 text-right font-medium ${rejected ? "text-slate-400 line-through" : "text-slate-800"}`}>
-                      × {item.quantity}
-                      {!rejected && (item.received_quantity > 0 || item.cancelled_quantity > 0) && (
-                        <span className="mt-1 flex justify-end font-normal">
-                          <Avance hecho={item.received_quantity} total={item.quantity} faltante={item.cancelled_quantity} />
-                        </span>
-                      )}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
+                          {!rejected && item.review_note && sic.status === "en_observacion" && (
+                            <p className="mt-1.5 text-xs font-medium text-attention-strong [overflow-wrap:anywhere]">
+                              Observación: {item.review_note}
+                            </p>
+                          )}
+                        </td>
+                        {showRefCol && (
+                          <td className={cn(itemTd, colDividerClass, "text-xs [overflow-wrap:anywhere]")}>
+                            {item.reference_link || itemFile ? (
+                              <span className="flex flex-col items-start gap-1">
+                                {item.reference_link && (
+                                  <a href={item.reference_link} target="_blank" className="text-primary hover:underline">
+                                    Link
+                                  </a>
+                                )}
+                                {itemFile && <FilePreview url={itemFile.url} fileName={itemFile.file_name} />}
+                              </span>
+                            ) : (
+                              empty
+                            )}
+                          </td>
+                        )}
+                        {showCertCol && (
+                          <td className={cn(itemTd, colDividerClass, "text-xs")}>
+                            {!item.requires_quality_cert ? (
+                              empty
+                            ) : itemCertFiles.length === 0 ? (
+                              <span className="font-medium text-attention-strong">Pendiente</span>
+                            ) : (
+                              <span className="flex flex-col items-start gap-1">
+                                {itemCertFiles.map((f) => (
+                                  <FilePreview key={f.id} url={f.url} fileName={f.file_name} label="Ver" />
+                                ))}
+                              </span>
+                            )}
+                          </td>
+                        )}
+                        <td
+                          className={cn(
+                            itemTd,
+                            colDividerClass,
+                            numClass,
+                            "text-right font-medium",
+                            rejected ? "text-slate-400 line-through" : "text-slate-900"
+                          )}
+                        >
+                          {item.quantity}
+                        </td>
+                        {showReceivedCol && (
+                          <td className={cn(itemTd, colDividerClass)}>
+                            {!rejected && (item.received_quantity > 0 || item.cancelled_quantity > 0) ? (
+                              <Avance hecho={item.received_quantity} total={item.quantity} faltante={item.cancelled_quantity} />
+                            ) : (
+                              empty
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section className={cardClass({ padding: "none", className: "text-sm" })}>
