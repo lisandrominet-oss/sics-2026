@@ -37,6 +37,14 @@ import { hasModule } from "@/lib/modules";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+// La unidad no tiene columna propia en `sic_items`: al importar se guarda al principio de las especificaciones
+// ("Unidad: kg" o "Unidad: kg · resto", ver lib/importItems.ts). Acá se separa para mostrarla en su columna.
+function splitUnit(specs: string | null): { unit: string | null; rest: string | null } {
+  const m = specs?.match(/^Unidad: ([^·]*?)(?: · ([\s\S]*))?$/);
+  if (!m) return { unit: null, rest: specs };
+  return { unit: m[1].trim() || null, rest: m[2]?.trim() || null };
+}
+
 export default async function SicDetailPage({
   params,
   searchParams,
@@ -103,6 +111,7 @@ export default async function SicDetailPage({
     (it) => it.reference_link || filesWithUrls.some((f) => f.item_id === it.id && f.file_type === "referencia")
   );
   const showCertCol = (items ?? []).some((it) => it.requires_quality_cert);
+  const showUnitCol = (items ?? []).some((it) => splitUnit(it.specs).unit);
   const showReceivedCol = activeItems.some((it) => it.received_quantity > 0 || it.cancelled_quantity > 0);
   // Celdas de la tabla de artículos alineadas arriba (las especificaciones pueden ocupar varias líneas).
   const itemTd = tdClass.replace("align-middle", "align-top");
@@ -326,7 +335,8 @@ export default async function SicDetailPage({
 
       {/* Dos columnas en escritorio (contenido a la izquierda; estado, acciones y recorrido a la derecha).
           En celular se apila con el estado y las acciones primero. */}
-      <div className={cn("grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-6")}>
+      {/* grid-rows auto/1fr: la fila de acciones queda de su alto y el sobrante (si los artículos son largos) va abajo del Historial. */}
+      <div className={cn("grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-6")}>
         <div className={cn("space-y-4 [&>*:empty]:hidden", !stacked && "lg:col-start-2 lg:row-start-1")}>
           <SicActions
             sicId={sic.id}
@@ -405,6 +415,7 @@ export default async function SicDetailPage({
                     {showRefCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Referencia</th>}
                     {showCertCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Cert. de calidad</th>}
                     <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Cantidad</th>
+                    {showUnitCol && <th scope="col" className={cn(thClass, colDividerClass, "w-24")}>Unidad</th>}
                     {showReceivedCol && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Recibido</th>}
                   </tr>
                 </thead>
@@ -415,6 +426,7 @@ export default async function SicDetailPage({
                       (f) => f.item_id === item.id && f.file_type === "certificado_calidad"
                     );
                     const rejected = item.review_status === "rechazado";
+                    const { unit, rest: specsText } = splitUnit(item.specs);
                     const empty = <span className="text-slate-400">-</span>;
                     return (
                       <tr key={item.id} className={rejected ? "border-t border-slate-200 bg-red-50" : trClass}>
@@ -423,7 +435,7 @@ export default async function SicDetailPage({
                           <p className={`font-medium [overflow-wrap:anywhere] ${rejected ? "text-slate-400 line-through" : "text-slate-900"}`}>
                             {item.description}
                           </p>
-                          {item.specs && <p className="mt-0.5 whitespace-pre-line text-slate-500 [overflow-wrap:anywhere]">{item.specs}</p>}
+                          {specsText && <p className="mt-0.5 whitespace-pre-line text-slate-500 [overflow-wrap:anywhere]">{specsText}</p>}
                           {rejected && (
                             <p className="mt-1.5 text-xs font-medium text-red-700 [overflow-wrap:anywhere]">
                               Rechazado, no se compra{item.review_note ? `: ${item.review_note}` : ""}
@@ -477,6 +489,9 @@ export default async function SicDetailPage({
                         >
                           {item.quantity}
                         </td>
+                        {showUnitCol && (
+                          <td className={cn(itemTd, colDividerClass, rejected ? "text-slate-400" : "text-slate-700")}>{unit ?? empty}</td>
+                        )}
                         {showReceivedCol && (
                           <td className={cn(itemTd, colDividerClass)}>
                             {!rejected && (item.received_quantity > 0 || item.cancelled_quantity > 0) ? (
