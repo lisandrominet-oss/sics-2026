@@ -41,20 +41,20 @@ export default function ProjectsManager({ projects }: { projects: Project[] }) {
   return (
     <div className="space-y-6">
       <Card padding="none" className="overflow-x-auto">
-        <table className="tabla-fija-1 w-full min-w-[420px] text-left text-sm">
-          <thead className="bg-slate-100 text-[13px] text-slate-600">
+        <table className="tabla-fija-1 w-full min-w-[420px] text-left text-xs">
+          <thead className="bg-slate-100 text-xs text-slate-600">
             <tr>
-              <th className="px-4 py-3 font-medium">Nombre</th>
-              <th className="px-4 py-3 font-medium">Activo</th>
-              <th className="px-4 py-3 font-medium"></th>
+              <th className="h-8 px-4 font-medium">Nombre</th>
+              <th className="h-8 px-4 font-medium">Activo</th>
+              <th className="h-8 px-4 font-medium"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {projects.map((p) => (
               <tr key={p.id}>
-                <td className="px-4 py-3 text-slate-700">{p.name}</td>
-                <td className="px-4 py-3">{p.active ? "Sí" : "No"}</td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-1.5 text-slate-700">{p.name}</td>
+                <td className="px-4 py-1.5">{p.active ? "Sí" : "No"}</td>
+                <td className="px-4 py-1.5">
                   <Button variant="ghost" size="sm" onClick={() => toggleActive(p)}>
                     {p.active ? "Desactivar" : "Activar"}
                   </Button>

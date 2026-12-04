@@ -239,7 +239,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Inici
   const periodoTxt = `Últimos ${periodo} meses`;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       {/* Banda de portada: saludo y búsqueda de SIC (va al Tablero, como la búsqueda de la barra superior). */}
       <header className="hero-band -mt-6 pb-20 pt-6 sm:pb-24">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">

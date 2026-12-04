@@ -26,15 +26,15 @@ export default function UsersTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-card">
-      <table className="tabla-fija-1 w-full min-w-[720px] text-left text-sm">
-        <thead className="bg-slate-100 text-[13px] text-slate-600">
+      <table className="tabla-fija-1 w-full min-w-[720px] text-left text-xs">
+        <thead className="bg-slate-100 text-xs text-slate-600">
           <tr>
-            <th className="px-4 py-3 font-medium">Usuario</th>
-            <th className="px-4 py-3 font-medium">Rol</th>
-            <th className="px-4 py-3 font-medium">Departamento</th>
-            <th className="px-4 py-3 font-medium">Planta</th>
-            <th className="px-4 py-3 font-medium">Activo</th>
-            <th className="px-4 py-3 font-medium"></th>
+            <th className="h-8 px-4 font-medium">Usuario</th>
+            <th className="h-8 px-4 font-medium">Rol</th>
+            <th className="h-8 px-4 font-medium">Departamento</th>
+            <th className="h-8 px-4 font-medium">Planta</th>
+            <th className="h-8 px-4 font-medium">Activo</th>
+            <th className="h-8 px-4 font-medium"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -86,13 +86,13 @@ function UserRow({
 
   return (
     <tr>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <div className="min-w-[9rem] max-w-[11rem] [overflow-wrap:anywhere] sm:max-w-xs">
           <p className="font-medium text-slate-900">{profile.full_name || "-"}</p>
           <p className="text-xs text-slate-400" title={profile.email}>{profile.email}</p>
         </div>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <select
           value={role}
           onChange={(e) => setRole(e.target.value as UserRole)}
@@ -106,7 +106,7 @@ function UserRow({
           ))}
         </select>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <input
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
@@ -115,7 +115,7 @@ function UserRow({
           className={`w-44 ${inputCompactClass}`}
         />
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <select
           value={plantId}
           onChange={(e) => setPlantId(e.target.value)}
@@ -129,7 +129,7 @@ function UserRow({
           ))}
         </select>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <input
           type="checkbox"
           checked={active}
@@ -137,7 +137,7 @@ function UserRow({
           onChange={(e) => setActive(e.target.checked)}
         />
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <div className="flex items-center gap-2">
           <Button size="sm" onClick={save} loading={saving}>
             Guardar

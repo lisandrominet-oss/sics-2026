@@ -36,11 +36,12 @@ export function segmentClass(active: boolean) {
   }`;
 }
 
-// Tablas Fiori: texto de 13 px, cabecera #EFF1F2 (slate-100), filas con línea suave y resaltado al pasar el mouse.
-export const tableClass = "w-full border-collapse text-[13px]";
-export const theadClass = "bg-slate-100 text-left text-[13px] font-medium text-slate-600";
-export const thClass = "h-10 px-3 font-medium first:pl-4 last:pr-4";
-export const tdClass = "px-3 py-2.5 align-middle first:pl-4 last:pr-4";
+// Tablas Fiori (densidad compacta): texto de 12 px, cabecera de 32 px #EFF1F2 (slate-100), filas de ~32 px con línea suave
+// y resaltado al pasar el mouse. Toda tabla de la app usa estas clases (salvo las grillas del Roster y la impresión de remitos).
+export const tableClass = "w-full border-collapse text-xs";
+export const theadClass = "bg-slate-100 text-left text-xs font-medium text-slate-600";
+export const thClass = "h-8 px-3 font-medium first:pl-4 last:pr-4";
+export const tdClass = "px-3 py-1.5 align-middle first:pl-4 last:pr-4";
 export const trClass = "border-t border-slate-200 transition-colors duration-fast hover:bg-slate-50";
 // Línea vertical entre columnas (tablas de trabajo: Tablero de SIC, artículos de la SIC). Va en cada celda salvo la primera.
 export const colDividerClass = "border-l border-slate-200";

@@ -34,7 +34,7 @@ export default async function CalidadPage() {
     .filter((d) => d.pending.length > 0);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow="Remitos y Despachos"
         title="Despachos esperando Calidad"

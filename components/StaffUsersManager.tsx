@@ -50,15 +50,15 @@ export default function StaffUsersManager({
         {users.length === 0 ? (
           <EmptyState title="No hay usuarios para mostrar" className="!border-0 py-8" />
         ) : (
-          <table className="tabla-fija-1 w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-slate-100 text-[13px] text-slate-600">
+          <table className="tabla-fija-1 w-full min-w-[720px] text-left text-xs">
+            <thead className="bg-slate-100 text-xs text-slate-600">
               <tr>
-                <th className="px-4 py-3 font-medium">Usuario</th>
-                <th className="px-4 py-3 font-medium">Rol</th>
-                <th className="px-4 py-3 font-medium">Cargo</th>
-                <th className="px-4 py-3 font-medium">Área</th>
-                <th className="px-4 py-3 font-medium">Activo</th>
-                <th className="px-4 py-3 font-medium"></th>
+                <th className="h-8 px-4 font-medium">Usuario</th>
+                <th className="h-8 px-4 font-medium">Rol</th>
+                <th className="h-8 px-4 font-medium">Cargo</th>
+                <th className="h-8 px-4 font-medium">Área</th>
+                <th className="h-8 px-4 font-medium">Activo</th>
+                <th className="h-8 px-4 font-medium"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -196,7 +196,7 @@ function UserRow({ user, plants, isSelf }: { user: Profile; plants: Plant[]; isS
 
   return (
     <tr data-inactiva={!user.active || undefined} className={!user.active ? "bg-slate-50/70" : ""}>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <div className="min-w-[9rem] max-w-[11rem] [overflow-wrap:anywhere] sm:max-w-xs">
           <p className="font-medium text-slate-900">
             {user.full_name || "-"}
@@ -205,10 +205,10 @@ function UserRow({ user, plants, isSelf }: { user: Profile; plants: Plant[]; isS
           <p className="text-xs text-slate-400" title={user.email}>{user.email}</p>
         </div>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <RoleSelect value={role} onChange={setRole} disabled={isSelf} />
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <input
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
@@ -217,16 +217,16 @@ function UserRow({ user, plants, isSelf }: { user: Profile; plants: Plant[]; isS
           className={`w-44 ${inputCompactClass}`}
         />
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <PlantSelect value={plantId} onChange={setPlantId} plants={plants} />
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <label className="flex items-center gap-1.5 text-xs text-slate-600">
           <input type="checkbox" checked={active} disabled={isSelf} onChange={(e) => setActive(e.target.checked)} />
           {active ? "Activo" : "Pausado"}
         </label>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5">
         <div className="flex items-center gap-2">
           <Button size="sm" onClick={save} loading={saving}>
             Guardar

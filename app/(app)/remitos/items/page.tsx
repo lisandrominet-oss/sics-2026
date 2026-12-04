@@ -17,7 +17,7 @@ export default async function RemitoItemsPage() {
   if (error) throw new Error(error.message);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow="Remitos y Despachos"
         title="Ítems y liberación de Calidad"

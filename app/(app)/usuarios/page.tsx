@@ -23,7 +23,7 @@ export default async function UsuariosGerenciaPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader
         eyebrow="Sistema"
         title="Usuarios"

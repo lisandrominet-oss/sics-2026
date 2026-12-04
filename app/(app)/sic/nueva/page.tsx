@@ -35,7 +35,7 @@ export default async function NuevaSicPage({ searchParams }: { searchParams: { p
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader title="Nueva solicitud interna de compra" />
       <div className="mt-6">
         <NuevaSicForm

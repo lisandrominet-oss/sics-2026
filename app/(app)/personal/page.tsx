@@ -25,7 +25,7 @@ export default async function PersonalPage() {
   if (plantsError) throw new Error(plantsError.message);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow="Módulos"
         title="Personal"

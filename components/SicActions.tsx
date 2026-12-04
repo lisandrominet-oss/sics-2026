@@ -884,7 +884,7 @@ function ShortfallModal({
 
   return (
     <Modal open={open} onClose={close} title="Faltante del proveedor" className="sm:max-w-lg">
-      <table className="mt-4 w-full text-sm">
+      <table className="mt-4 w-full text-xs">
         <thead>
           <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
             <th className="pb-1.5 font-normal">Artículo</th>
@@ -1044,7 +1044,7 @@ function RecepcionEditor({
     <ActionCard title={isService ? "Recepción del servicio" : "Recepción"} icon={<IconTruck className="h-4 w-4" />}>
       {!isService && (
         <>
-          <table className="w-full text-sm">
+          <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
                 <th className="pb-1.5 font-normal">Artículo</th>

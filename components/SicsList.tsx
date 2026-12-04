@@ -165,7 +165,7 @@ export default function SicsList({
         {sics.length > 0 && (
           <div
             style={{ "--cols": cols } as React.CSSProperties}
-            className="hidden min-h-9 border-b border-slate-200 bg-slate-100 text-[13px] font-medium text-slate-600 xl:grid xl:[grid-template-columns:var(--cols)]"
+            className="hidden min-h-8 border-b border-slate-200 bg-slate-100 text-xs font-medium text-slate-600 xl:grid xl:[grid-template-columns:var(--cols)]"
           >
             {canExport && <span className={cell(true)} />}
             <span className={cell(!canExport)}>Código</span>
@@ -217,7 +217,7 @@ export default function SicsList({
               <li
                 key={sic.id}
                 style={{ animationDelay: `${Math.min(index, 5) * 30}ms`, "--cols": cols } as React.CSSProperties}
-                className={`relative animate-row-in border-b border-slate-200 px-4 py-2.5 text-[13px] transition-colors last:border-b-0 hover:bg-slate-50 xl:grid xl:min-h-10 xl:p-0 xl:[grid-template-columns:var(--cols)] ${
+                className={`relative animate-row-in border-b border-slate-200 px-4 py-2.5 text-[13px] transition-colors last:border-b-0 hover:bg-slate-50 xl:grid xl:min-h-8 xl:text-xs xl:p-0 xl:[grid-template-columns:var(--cols)] ${
                   pending ? "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-attention before:content-['']" : ""
                 }`}
               >

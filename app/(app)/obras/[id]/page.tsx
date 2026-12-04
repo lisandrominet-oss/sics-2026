@@ -62,7 +62,7 @@ export default async function ObraPage({ params }: { params: { id: string } }) {
     .limit(300);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <ObraDetail
         project={project}
         nodes={nodes}

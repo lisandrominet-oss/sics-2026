@@ -38,7 +38,7 @@ export default async function RosterPage({ searchParams }: { searchParams: { sit
   const site = (sites ?? []).find((s) => s.id === searchParams.sitio) ?? (sites ?? []).find((s) => s.active) ?? (sites ?? [])[0];
   if (!site) {
     return (
-      <div className="mx-auto max-w-[96rem]">
+      <div>
         {header}
         <div className="mt-6">
           <EmptyState
@@ -76,7 +76,7 @@ export default async function RosterPage({ searchParams }: { searchParams: { sit
   const exceptions = allExceptions.filter((x) => people.has(x.employee_id));
 
   return (
-    <div className="mx-auto max-w-[96rem]">
+    <div>
       {header}
       <div className="mt-6">
         <RosterGrid

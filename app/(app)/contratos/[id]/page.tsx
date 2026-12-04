@@ -118,7 +118,7 @@ export default async function ContratoDetailPage({ params }: { params: { id: str
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <div>
         <ContractDetail
           contract={contract}

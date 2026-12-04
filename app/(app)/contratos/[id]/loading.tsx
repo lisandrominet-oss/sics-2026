@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function Loading() {
   return (
-    <LoadingFrame width="max-w-5xl">
+    <LoadingFrame>
       <Skeleton className="h-4 w-36" />
       <div className="mt-4">
         <HeaderSkeleton />

@@ -13,7 +13,7 @@ export default async function ImportarPersonalPage() {
   if (!hasModule(profile, "personal")) redirect("/dashboard");
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <PageHeader
         eyebrow="Personal"
         title="Importar empleados"

@@ -72,7 +72,7 @@ export default async function RemitoDetailPage({ params }: { params: { id: strin
       est_return_date: l.est_return_date ?? "", official_no: l.official_no ?? "", notes: l.notes ?? "",
     }));
     return (
-      <div className="mx-auto max-w-5xl">
+      <div>
         <PageHeader
           eyebrow="Remitos y Despachos"
           title={<>Despacho en borrador <Badge tone={STATUS_TONES.borrador} dot className="ml-2 align-middle">{STATUS_LABELS.borrador}</Badge></>}
@@ -92,7 +92,7 @@ export default async function RemitoDetailPage({ params }: { params: { id: strin
 
   const title = dispatch.internal_no ?? "Despacho sin número";
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader
         eyebrow="Remitos y Despachos"
         title={<>{title} <Badge tone={STATUS_TONES[dispatch.status]} dot className="ml-2 align-middle">{STATUS_LABELS[dispatch.status]}</Badge>{dispatch.is_historical && <Badge tone="muted" className="ml-2 align-middle">Carga histórica</Badge>}</>}
@@ -130,16 +130,16 @@ export default async function RemitoDetailPage({ params }: { params: { id: strin
 
         <Card title="Detalle de carga">
           <div className="-mx-5 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[720px] text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-100 text-left text-[13px] text-slate-600">
-                <th className="px-4 py-2 font-medium">Código</th>
-                <th className="px-4 py-2 font-medium">Descripción</th>
-                <th className="px-4 py-2 text-right font-medium">Cant.</th>
-                <th className="px-4 py-2 font-medium">Condición</th>
-                <th className="px-4 py-2 font-medium">Devolución est.</th>
-                <th className="px-4 py-2 font-medium">Remito oficial</th>
-                <th className="px-4 py-2 font-medium">Obs.</th>
+              <tr className="border-b border-slate-200 bg-slate-100 text-left text-xs text-slate-600">
+                <th className="h-8 px-4 font-medium">Código</th>
+                <th className="h-8 px-4 font-medium">Descripción</th>
+                <th className="h-8 px-4 text-right font-medium">Cant.</th>
+                <th className="h-8 px-4 font-medium">Condición</th>
+                <th className="h-8 px-4 font-medium">Devolución est.</th>
+                <th className="h-8 px-4 font-medium">Remito oficial</th>
+                <th className="h-8 px-4 font-medium">Obs.</th>
               </tr>
             </thead>
             <tbody>
@@ -147,13 +147,13 @@ export default async function RemitoDetailPage({ params }: { params: { id: strin
                 const it = itemById.get(l.item_id);
                 return (
                   <tr key={l.id} className="border-b border-slate-100 last:border-0">
-                    <td className={`px-4 py-2 font-medium text-slate-900 ${numClass}`}>{it?.code ?? "?"}</td>
-                    <td className="px-4 py-2 text-slate-700">{it?.description ?? "—"}</td>
-                    <td className={`px-4 py-2 text-right text-slate-700 ${numClass}`}>{fmtQty(l.qty)} {it?.unit}</td>
-                    <td className="px-4 py-2 text-slate-600">{CATEGORY_LABELS[l.condition]}</td>
-                    <td className={`px-4 py-2 text-slate-600 ${numClass}`}>{fmtDate(l.est_return_date)}</td>
-                    <td className={`px-4 py-2 text-slate-600 ${numClass}`}>{l.official_no ?? "sin remito oficial"}</td>
-                    <td className="px-4 py-2 text-slate-600">{l.notes ?? ""}</td>
+                    <td className={`px-4 py-1.5 font-medium text-slate-900 ${numClass}`}>{it?.code ?? "?"}</td>
+                    <td className="px-4 py-1.5 text-slate-700">{it?.description ?? "—"}</td>
+                    <td className={`px-4 py-1.5 text-right text-slate-700 ${numClass}`}>{fmtQty(l.qty)} {it?.unit}</td>
+                    <td className="px-4 py-1.5 text-slate-600">{CATEGORY_LABELS[l.condition]}</td>
+                    <td className={`px-4 py-1.5 text-slate-600 ${numClass}`}>{fmtDate(l.est_return_date)}</td>
+                    <td className={`px-4 py-1.5 text-slate-600 ${numClass}`}>{l.official_no ?? "sin remito oficial"}</td>
+                    <td className="px-4 py-1.5 text-slate-600">{l.notes ?? ""}</td>
                   </tr>
                 );
               })}

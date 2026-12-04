@@ -46,7 +46,7 @@ export default async function ContratosPage({ searchParams }: { searchParams: { 
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow="Compras"
         title="Contratos"

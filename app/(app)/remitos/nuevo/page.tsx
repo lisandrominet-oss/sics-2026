@@ -25,7 +25,7 @@ export default async function NuevoDespachoPage() {
   if (ie) throw new Error(ie.message);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader eyebrow="Remitos y Despachos" title="Nuevo despacho" tabs={<RemitosTabs active="nuevo" role={role} />} />
       <RemitoDispatchEditor projects={(projects ?? []) as RemitoProject[]} items={(items ?? []).map(normItem)} />
     </div>

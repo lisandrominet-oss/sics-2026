@@ -31,7 +31,7 @@ export default async function ObrasPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader
         title="Obras"
       />

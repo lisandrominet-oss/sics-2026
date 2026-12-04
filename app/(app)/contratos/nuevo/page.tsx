@@ -22,7 +22,7 @@ export default async function NuevoContratoPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader
         eyebrow="Compras"
         title="Nuevo contrato"

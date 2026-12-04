@@ -21,7 +21,7 @@ export default async function CatalogoPage() {
     .order("name");
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader
         eyebrow="Compras"
         title="Catálogo de artículos"

@@ -15,7 +15,7 @@ export default async function PlantasPage() {
   const { data: plants } = await supabase.from("plants").select("*").order("name");
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader
         eyebrow="Sistema"
         title="Plantas / Empresas"

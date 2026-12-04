@@ -15,7 +15,7 @@ export default async function ProyectosPage() {
   const { data: projects } = await supabase.from("projects").select("*").order("name");
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader
         eyebrow="Sistema"
         title="Proyectos"

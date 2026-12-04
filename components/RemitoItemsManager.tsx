@@ -107,33 +107,33 @@ export default function RemitoItemsManager({ items, role }: { items: RemitoItem[
         {filtered.length === 0 ? (
           <EmptyState title={items.length === 0 ? "Todavía no hay ítems en el catálogo" : "Ningún ítem coincide con el filtro"} />
         ) : (
-          <table className="w-full min-w-[820px] text-sm">
+          <table className="w-full min-w-[820px] text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-100 text-left text-[13px] text-slate-600">
-                <th className="px-4 py-3 font-medium">Código</th>
-                <th className="px-4 py-3 font-medium">Descripción</th>
-                <th className="px-4 py-3 font-medium">Rubro</th>
-                <th className="px-4 py-3 font-medium">Categoría</th>
-                <th className="px-4 py-3 text-right font-medium">Stock</th>
-                <th className="px-4 py-3 font-medium">Calidad</th>
-                <th className="px-4 py-3 font-medium"><span className="sr-only">Acciones</span></th>
+              <tr className="border-b border-slate-200 bg-slate-100 text-left text-xs text-slate-600">
+                <th className="h-8 px-4 font-medium">Código</th>
+                <th className="h-8 px-4 font-medium">Descripción</th>
+                <th className="h-8 px-4 font-medium">Rubro</th>
+                <th className="h-8 px-4 font-medium">Categoría</th>
+                <th className="h-8 px-4 text-right font-medium">Stock</th>
+                <th className="h-8 px-4 font-medium">Calidad</th>
+                <th className="h-8 px-4 font-medium"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((i) => (
                 <tr key={i.id} className="border-b border-slate-100 align-top last:border-0">
-                  <td className={`px-4 py-3 font-medium text-slate-900 ${numClass}`}>{i.code}</td>
-                  <td className="px-4 py-3 text-slate-700">{i.description}</td>
-                  <td className="px-4 py-3 text-slate-600">{i.rubric ?? "—"}</td>
-                  <td className="px-4 py-3 text-slate-600">{CATEGORY_LABELS[i.category]}</td>
-                  <td className={`px-4 py-3 text-right text-slate-700 ${numClass}`}>{fmtQty(i.stock)} {i.unit}</td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-1.5 font-medium text-slate-900 ${numClass}`}>{i.code}</td>
+                  <td className="px-4 py-1.5 text-slate-700">{i.description}</td>
+                  <td className="px-4 py-1.5 text-slate-600">{i.rubric ?? "—"}</td>
+                  <td className="px-4 py-1.5 text-slate-600">{CATEGORY_LABELS[i.category]}</td>
+                  <td className={`px-4 py-1.5 text-right text-slate-700 ${numClass}`}>{fmtQty(i.stock)} {i.unit}</td>
+                  <td className="px-4 py-1.5">
                     <Badge tone={QUALITY_TONES[i.quality_status]} dot>{QUALITY_LABELS[i.quality_status]}</Badge>
                     {i.quality_by_name && i.quality_status !== "pendiente" && (
                       <span className="mt-1 block text-xs text-slate-500">{i.quality_by_name} · {fmtDateTime(i.quality_at)}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-1.5">
                     <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
                       {canApprove && i.quality_status !== "aprobado" && (
                         <Button variant="link" size="sm" disabled={busy === i.id} onClick={() => setDecision(i, "aprobado")}>Aprobar</Button>

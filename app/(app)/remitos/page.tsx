@@ -45,7 +45,7 @@ export default async function RemitosPage({ searchParams }: { searchParams: { es
   const rows = (data ?? []) as unknown as Row[];
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow="Módulos"
         title="Remitos y Despachos"
@@ -76,38 +76,38 @@ export default async function RemitosPage({ searchParams }: { searchParams: { es
         {rows.length === 0 ? (
           <EmptyState title="Todavía no hay despachos" />
         ) : (
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[760px] text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-100 text-left text-[13px] text-slate-600">
-                <th className="px-4 py-3 font-medium">N° interno</th>
-                <th className="px-4 py-3 font-medium">N° oficial</th>
-                <th className="px-4 py-3 font-medium">Fecha</th>
-                <th className="px-4 py-3 font-medium">Proyecto</th>
-                <th className="px-4 py-3 font-medium">Tipo</th>
-                <th className="px-4 py-3 font-medium">Chofer / patente</th>
-                <th className="px-4 py-3 text-right font-medium">Ítems</th>
-                <th className="px-4 py-3 font-medium">Estado</th>
-                <th className="px-4 py-3"><span className="sr-only">Abrir</span></th>
+              <tr className="border-b border-slate-200 bg-slate-100 text-left text-xs text-slate-600">
+                <th className="h-8 px-4 font-medium">N° interno</th>
+                <th className="h-8 px-4 font-medium">N° oficial</th>
+                <th className="h-8 px-4 font-medium">Fecha</th>
+                <th className="h-8 px-4 font-medium">Proyecto</th>
+                <th className="h-8 px-4 font-medium">Tipo</th>
+                <th className="h-8 px-4 font-medium">Chofer / patente</th>
+                <th className="h-8 px-4 text-right font-medium">Ítems</th>
+                <th className="h-8 px-4 font-medium">Estado</th>
+                <th className="h-8 px-4"><span className="sr-only">Abrir</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className={`px-4 py-3 font-medium text-slate-900 ${numClass}`}>
+                  <td className={`px-4 py-1.5 font-medium text-slate-900 ${numClass}`}>
                     {r.internal_no ?? <span className="font-normal text-slate-500">sin asignar</span>}
                     {r.is_historical && <span className="ml-1.5 text-xs font-normal text-slate-500">histórico</span>}
                   </td>
-                  <td className={`px-4 py-3 text-slate-600 ${numClass}`}>{r.official_no ?? "—"}</td>
-                  <td className={`px-4 py-3 text-slate-600 ${numClass}`}>{fmtDateTime(r.dispatched_at)}</td>
-                  <td className="px-4 py-3 text-slate-600">{r.remito_projects ? `${r.remito_projects.name}` : "—"}</td>
-                  <td className="px-4 py-3 text-slate-600">{KIND_SHORT[r.kind]}</td>
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className={`px-4 py-1.5 text-slate-600 ${numClass}`}>{r.official_no ?? "—"}</td>
+                  <td className={`px-4 py-1.5 text-slate-600 ${numClass}`}>{fmtDateTime(r.dispatched_at)}</td>
+                  <td className="px-4 py-1.5 text-slate-600">{r.remito_projects ? `${r.remito_projects.name}` : "—"}</td>
+                  <td className="px-4 py-1.5 text-slate-600">{KIND_SHORT[r.kind]}</td>
+                  <td className="px-4 py-1.5 text-slate-600">
                     {r.driver_name ?? "—"}
                     {r.tractor_plate && <span className={`block text-xs text-slate-500 ${numClass}`}>{r.tractor_plate}</span>}
                   </td>
-                  <td className={`px-4 py-3 text-right text-slate-600 ${numClass}`}>{r.remito_dispatch_lines?.[0]?.count ?? 0}</td>
-                  <td className="px-4 py-3"><Badge tone={STATUS_TONES[r.status]} dot>{STATUS_LABELS[r.status]}</Badge></td>
-                  <td className="px-4 py-3 text-right">
+                  <td className={`px-4 py-1.5 text-right text-slate-600 ${numClass}`}>{r.remito_dispatch_lines?.[0]?.count ?? 0}</td>
+                  <td className="px-4 py-1.5"><Badge tone={STATUS_TONES[r.status]} dot>{STATUS_LABELS[r.status]}</Badge></td>
+                  <td className="px-4 py-1.5 text-right">
                     <Link href={`/remitos/${r.id}`} className="text-sm text-slate-900 underline underline-offset-2 hover:no-underline">
                       Abrir
                     </Link>

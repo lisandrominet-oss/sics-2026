@@ -36,7 +36,7 @@ export default async function RosterHorasPage({ searchParams }: { searchParams: 
   if (closures.error) throw new Error(closures.error.message);
 
   return (
-    <div className="mx-auto max-w-[96rem]">
+    <div>
       <PageHeader
         eyebrow="Módulos"
         title="Roster"

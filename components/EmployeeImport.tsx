@@ -159,12 +159,12 @@ export default function EmployeeImport() {
             <table className="w-full min-w-[40rem] text-left text-xs">
               <thead className="bg-slate-100 text-slate-600">
                 <tr>
-                  <th className="px-3 py-2 font-medium">#</th>
-                  <th className="px-3 py-2 font-medium">Apellido y nombre</th>
-                  <th className="px-3 py-2 font-medium">DNI</th>
-                  <th className="px-3 py-2 font-medium">CUIL</th>
-                  <th className="px-3 py-2 font-medium">Área</th>
-                  <th className="px-3 py-2 font-medium">Control</th>
+                  <th className="h-8 px-3 font-medium">#</th>
+                  <th className="h-8 px-3 font-medium">Apellido y nombre</th>
+                  <th className="h-8 px-3 font-medium">DNI</th>
+                  <th className="h-8 px-3 font-medium">CUIL</th>
+                  <th className="h-8 px-3 font-medium">Área</th>
+                  <th className="h-8 px-3 font-medium">Control</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 tabular-nums">
@@ -172,12 +172,12 @@ export default function EmployeeImport() {
                   const err = localErrors[i] ?? serverErrorByRow.get(i + 1) ?? null;
                   return (
                     <tr key={i} className={err ? "bg-red-50/60" : undefined}>
-                      <td className="px-3 py-2 text-slate-400">{i + 1}</td>
-                      <td className="px-3 py-2 text-slate-800">{[r.last_name, r.first_name].filter(Boolean).join(", ") || "-"}</td>
-                      <td className="px-3 py-2">{r.dni ? formatDni(r.dni.replace(/\D/g, "")) : "-"}</td>
-                      <td className="px-3 py-2">{r.cuil ? formatCuil(r.cuil.replace(/\D/g, "")) : "-"}</td>
-                      <td className="px-3 py-2">{r.area || "-"}</td>
-                      <td className={`px-3 py-2 ${err ? "text-red-700" : "text-emerald-700"}`}>{err ?? "OK"}</td>
+                      <td className="px-3 py-1.5 text-slate-400">{i + 1}</td>
+                      <td className="px-3 py-1.5 text-slate-800">{[r.last_name, r.first_name].filter(Boolean).join(", ") || "-"}</td>
+                      <td className="px-3 py-1.5">{r.dni ? formatDni(r.dni.replace(/\D/g, "")) : "-"}</td>
+                      <td className="px-3 py-1.5">{r.cuil ? formatCuil(r.cuil.replace(/\D/g, "")) : "-"}</td>
+                      <td className="px-3 py-1.5">{r.area || "-"}</td>
+                      <td className={`px-3 py-1.5 ${err ? "text-red-700" : "text-emerald-700"}`}>{err ?? "OK"}</td>
                     </tr>
                   );
                 })}

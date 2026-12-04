@@ -3,7 +3,7 @@ import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
 
 export default function Loading() {
   return (
-    <LoadingFrame width="max-w-7xl">
+    <LoadingFrame>
       <HeaderSkeleton withAction />
       <div className="rounded-xl border border-slate-200 bg-surface shadow-card">
         <div className="space-y-3 border-b border-slate-200 px-4 py-3">

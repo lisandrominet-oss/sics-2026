@@ -202,7 +202,7 @@ export default function NuevaSicForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="block text-sm font-medium text-slate-900">Área</label>
@@ -279,7 +279,7 @@ export default function NuevaSicForm({
         />
       </div>
 
-      <div>
+      <div className="sm:max-w-xs">
         <label className="block text-sm font-medium text-slate-900">Fecha límite</label>
         <input
           type="date"

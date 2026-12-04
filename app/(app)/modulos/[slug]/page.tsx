@@ -15,7 +15,7 @@ export default async function ModulePage({ params }: { params: { slug: string } 
   if (!hasModule(profile, mod.slug)) redirect("/dashboard");
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader eyebrow="Módulos" title={mod.title} />
       <div className="mt-6">
         <ModuleSections sections={mod.sections} />

@@ -28,7 +28,7 @@ export default async function RosterAsignacionesPage({ searchParams }: { searchP
   for (const r of [sites, patterns, positions, crews]) if (r.error) throw new Error(r.error.message);
 
   return (
-    <div className="mx-auto max-w-[96rem]">
+    <div>
       <PageHeader
         eyebrow="Módulos"
         title="Roster"

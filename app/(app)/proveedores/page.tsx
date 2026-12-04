@@ -40,7 +40,7 @@ export default async function ProveedoresPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader
         eyebrow="Compras"
         title="Proveedores"

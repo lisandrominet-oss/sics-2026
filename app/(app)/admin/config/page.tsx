@@ -18,7 +18,7 @@ export default async function ConfigPage() {
   const domains = settings?.find((s) => s.key === "allowed_email_domains")?.value as string[] | undefined;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader
         eyebrow="Sistema"
         title="Configuración"

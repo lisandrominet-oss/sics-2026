@@ -111,7 +111,6 @@ export default async function SicDetailPage({
     (it) => it.reference_link || filesWithUrls.some((f) => f.item_id === it.id && f.file_type === "referencia")
   );
   const showCertCol = (items ?? []).some((it) => it.requires_quality_cert);
-  const showUnitCol = (items ?? []).some((it) => splitUnit(it.specs).unit);
   const showReceivedCol = activeItems.some((it) => it.received_quantity > 0 || it.cancelled_quantity > 0);
   // Celdas de la tabla de artículos alineadas arriba (las especificaciones pueden ocupar varias líneas).
   const itemTd = tdClass.replace("align-middle", "align-top");
@@ -205,7 +204,7 @@ export default async function SicDetailPage({
   }));
 
   return (
-    <div className={cn("mx-auto", stacked ? "max-w-3xl" : "max-w-6xl")}>
+    <div>
       <PageHeader
         breadcrumbs={[
           { label: "Tablero", href: "/dashboard" },
@@ -410,13 +409,13 @@ export default async function SicDetailPage({
               <table className={cn(tableClass, "min-w-[34rem]")}>
                 <thead className={theadClass}>
                   <tr>
-                    <th scope="col" className={cn(thClass, "w-14 text-right")}>N°</th>
+                    <th scope="col" className={cn(thClass, "w-12 text-right")}>N°</th>
                     <th scope="col" className={cn(thClass, colDividerClass)}>Artículo</th>
+                    <th scope="col" className={cn(thClass, colDividerClass, "w-24")}>Unidad</th>
+                    <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Cantidad</th>
+                    {showReceivedCol && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Recibido</th>}
                     {showRefCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Referencia</th>}
                     {showCertCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Cert. de calidad</th>}
-                    <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Cantidad</th>
-                    {showUnitCol && <th scope="col" className={cn(thClass, colDividerClass, "w-24")}>Unidad</th>}
-                    {showReceivedCol && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Recibido</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -430,9 +429,9 @@ export default async function SicDetailPage({
                     const empty = <span className="text-slate-400">-</span>;
                     return (
                       <tr key={item.id} className={rejected ? "border-t border-slate-200 bg-red-50" : trClass}>
-                        <td className={cn(itemTd, numClass, "text-right text-slate-500")}>{i + 1}</td>
+                        <td className={cn(itemTd, numClass, "text-right text-slate-400")}>{i + 1}</td>
                         <td className={cn(itemTd, colDividerClass)}>
-                          <p className={`font-medium [overflow-wrap:anywhere] ${rejected ? "text-slate-400 line-through" : "text-slate-900"}`}>
+                          <p className={`[overflow-wrap:anywhere] ${rejected ? "text-slate-400 line-through" : "text-slate-800"}`}>
                             {item.description}
                           </p>
                           {specsText && <p className="mt-0.5 whitespace-pre-line text-slate-500 [overflow-wrap:anywhere]">{specsText}</p>}
@@ -447,6 +446,27 @@ export default async function SicDetailPage({
                             </p>
                           )}
                         </td>
+                        <td className={cn(itemTd, colDividerClass, rejected ? "text-slate-400" : "text-slate-600")}>{unit ?? empty}</td>
+                        <td
+                          className={cn(
+                            itemTd,
+                            colDividerClass,
+                            numClass,
+                            "text-right",
+                            rejected ? "text-slate-400 line-through" : "text-slate-800"
+                          )}
+                        >
+                          {item.quantity}
+                        </td>
+                        {showReceivedCol && (
+                          <td className={cn(itemTd, colDividerClass)}>
+                            {!rejected && (item.received_quantity > 0 || item.cancelled_quantity > 0) ? (
+                              <Avance hecho={item.received_quantity} total={item.quantity} faltante={item.cancelled_quantity} />
+                            ) : (
+                              empty
+                            )}
+                          </td>
+                        )}
                         {showRefCol && (
                           <td className={cn(itemTd, colDividerClass, "text-xs [overflow-wrap:anywhere]")}>
                             {item.reference_link || itemFile ? (
@@ -475,29 +495,6 @@ export default async function SicDetailPage({
                                   <FilePreview key={f.id} url={f.url} fileName={f.file_name} label="Ver" />
                                 ))}
                               </span>
-                            )}
-                          </td>
-                        )}
-                        <td
-                          className={cn(
-                            itemTd,
-                            colDividerClass,
-                            numClass,
-                            "text-right font-medium",
-                            rejected ? "text-slate-400 line-through" : "text-slate-900"
-                          )}
-                        >
-                          {item.quantity}
-                        </td>
-                        {showUnitCol && (
-                          <td className={cn(itemTd, colDividerClass, rejected ? "text-slate-400" : "text-slate-700")}>{unit ?? empty}</td>
-                        )}
-                        {showReceivedCol && (
-                          <td className={cn(itemTd, colDividerClass)}>
-                            {!rejected && (item.received_quantity > 0 || item.cancelled_quantity > 0) ? (
-                              <Avance hecho={item.received_quantity} total={item.quantity} faltante={item.cancelled_quantity} />
-                            ) : (
-                              empty
                             )}
                           </td>
                         )}

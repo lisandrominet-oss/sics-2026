@@ -21,7 +21,7 @@ export default async function NuevoEmpleadoPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader eyebrow="Personal" title="Nuevo empleado" />
       <div className="mt-6">
         <EmployeeForm plants={plants ?? []} suggestions={suggestions} />

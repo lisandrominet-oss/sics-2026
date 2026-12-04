@@ -37,7 +37,7 @@ export default async function RosterConfiguracionPage({ searchParams }: { search
   if (!payRules.data || !rules.data) throw new Error("Faltan las reglas de pago del roster");
 
   return (
-    <div className="mx-auto max-w-[96rem]">
+    <div>
       <PageHeader eyebrow="Módulos" title="Roster" tabs={<RosterTabs active="configuracion" />} />
       <div className="mt-6 max-w-4xl">
         <RosterConfig

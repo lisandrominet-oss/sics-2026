@@ -39,7 +39,7 @@ export default async function EmpleadoPage({ params }: { params: { id: string } 
   if (plantsError) throw new Error(plantsError.message);
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <EmployeeDetail
         employee={employee}
         events={events ?? []}

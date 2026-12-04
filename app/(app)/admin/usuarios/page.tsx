@@ -66,7 +66,7 @@ export default async function UsuariosPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <PageHeader
         eyebrow="Sistema"
         title="Usuarios"

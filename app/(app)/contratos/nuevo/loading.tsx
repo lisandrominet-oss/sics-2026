@@ -2,7 +2,7 @@ import LoadingFrame, { HeaderSkeleton, InfoCardSkeleton } from "@/components/ui/
 
 export default function Loading() {
   return (
-    <LoadingFrame width="max-w-3xl">
+    <LoadingFrame>
       <HeaderSkeleton />
       <div className="mt-6">
         <InfoCardSkeleton items={8} />

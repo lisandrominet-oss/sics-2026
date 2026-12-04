@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 // Marco de carga de las pantallas con menú: el menú real ya está en pantalla (lo pone `app/(app)/layout.tsx`),
-// así que acá solo va el contenedor con el ancho de la página. Cada `loading.tsx` pone adentro el esqueleto de su pantalla.
-export default function LoadingFrame({ children, width = "max-w-6xl" }: { children: ReactNode; width?: string }) {
+// así que acá solo va el contenedor de la página (de todo el ancho, como las páginas). Cada `loading.tsx` pone adentro el esqueleto de su pantalla.
+export default function LoadingFrame({ children }: { children: ReactNode }) {
   return (
-    <div role="status" aria-busy="true" className={cn("mx-auto", width)}>
+    <div role="status" aria-busy="true">
       {children}
       <span className="sr-only">Cargando…</span>
     </div>

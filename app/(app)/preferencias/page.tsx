@@ -19,7 +19,7 @@ export default async function PreferenciasPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader title="Preferencias" />
       <div className="mt-6">
         <ProfilePreferences

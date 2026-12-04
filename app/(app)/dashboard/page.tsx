@@ -157,7 +157,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Da
   const pendingLabel = pendingCount === 1 ? "solicitud espera" : "solicitudes esperan";
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div>
       <PageHeader
         title="Tablero"
         description={`${totalCount ?? 0} ${totalCount === 1 ? "solicitud" : "solicitudes"} en total · ${closedCount ?? 0} ${closedCount === 1 ? "cerrada" : "cerradas"}`}

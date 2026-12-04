@@ -125,19 +125,19 @@ export default function CatalogManager({ items }: { items: CatalogItem[] }) {
       </div>
 
       <Card padding="none" className="overflow-x-auto">
-        <table className="tabla-fija-1 w-full min-w-[560px] text-left text-sm">
-          <thead className="bg-slate-100 text-[13px] text-slate-600">
+        <table className="tabla-fija-1 w-full min-w-[560px] text-left text-xs">
+          <thead className="bg-slate-100 text-xs text-slate-600">
             <tr>
-              <th className="px-4 py-3 font-medium">Artículo</th>
-              <th className="px-4 py-3 font-medium">Veces pedido</th>
-              <th className="px-4 py-3 font-medium">Último pedido</th>
-              <th className="px-4 py-3 font-medium"></th>
+              <th className="h-8 px-4 font-medium">Artículo</th>
+              <th className="h-8 px-4 font-medium">Veces pedido</th>
+              <th className="h-8 px-4 font-medium">Último pedido</th>
+              <th className="h-8 px-4 font-medium"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {filtered.map((it) => (
               <tr key={it.id} className={it.active ? undefined : "opacity-60"}>
-                <td className="px-4 py-3 text-slate-700 [overflow-wrap:anywhere]">
+                <td className="px-4 py-1.5 text-slate-700 [overflow-wrap:anywhere]">
                   {editingId === it.id ? (
                     <input
                       value={editName}
@@ -157,9 +157,9 @@ export default function CatalogManager({ items }: { items: CatalogItem[] }) {
                     </>
                   )}
                 </td>
-                <td className="px-4 py-3 tabular-nums">{it.uses_count}</td>
-                <td className="px-4 py-3 tabular-nums">{formatDate(it.last_used_at)}</td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-1.5 tabular-nums">{it.uses_count}</td>
+                <td className="px-4 py-1.5 tabular-nums">{formatDate(it.last_used_at)}</td>
+                <td className="px-4 py-1.5">
                   <div className="flex justify-end gap-1">
                     {editingId === it.id ? (
                       <>
