@@ -1,0 +1,55 @@
+{
+  "_nota": "Guion del modo video. «voz» es lo que dice la narración; {n} marca el momento en que entra el elemento n de la escena (no se lee). Si cambia, regenerar la voz: node scripts/narracion-presentacion.mjs",
+  "escenas": [
+    {
+      "id": "apertura",
+      "titulo": "SICS",
+      "voz": "{1}Les presento SICS, el sistema de compras de Servicios Industriales. {2}En los próximos minutos vamos a ver cómo viaja un pedido, de punta a punta."
+    },
+    {
+      "id": "problema",
+      "titulo": "El punto de partida",
+      "voz": "{1}Hoy hacemos entre sesenta y setenta pedidos de compra por mes. {2}Un pedido puede esperar una semana en Gerencia, {3}y todo se sigue a mano: con mensajes y llamados, uno por uno. Nadie sabe bien dónde está cada pedido."
+    },
+    {
+      "id": "que-es",
+      "titulo": "Qué es SICS",
+      "voz": "{1}SICS junta todo el circuito en un solo lugar. {2}Cada persona entra con su usuario y ve solamente lo que le toca. {3}Y cada pedido tiene siempre un responsable, con una acción clara. {4}Funciona igual en la computadora y en el celular."
+    },
+    {
+      "id": "pedir",
+      "titulo": "Pedir",
+      "voz": "{1}Pedir es completar un formulario: asunto, fecha y artículos. {2}El catálogo sugiere mientras escribís. {3}Por cada artículo se puede adjuntar un archivo de referencia o pedir certificado de calidad. {4}Y quien pide puede editar o anular hasta que Compras toma el pedido."
+    },
+    {
+      "id": "circuito",
+      "titulo": "El circuito",
+      "voz": "Así viaja un pedido. {1}Lo emite un operativo {2}y lo aprueba su jefe de área. {3}Compras lo revisa {4}y lo cotiza. {5}Quien lo pidió valida que la cotización sirve. {6}Si el monto supera el tope, decide Gerencia. {7}Compras emite la orden de compra, {8}Pañol recibe la mercadería {9}y Compras cierra con la factura. {10}Nueve pasos, y en cada uno se sabe quién tiene el pedido."
+    },
+    {
+      "id": "roles",
+      "titulo": "Roles y formas de comprar",
+      "voz": "Cada rol tiene su parte. {1}El operativo pide. {2}El jefe aprueba lo de su área. {3}Compras cotiza y compra. {4}Gerencia aprueba lo que supera el tope. {5}Y Pañol recibe. {6}Hay tres formas de comprar: {7}normal, con cotización; {8}directa, sin cotización; {9}y en cuenta corriente, con proveedores habilitados."
+    },
+    {
+      "id": "permisos",
+      "titulo": "Permisos y control",
+      "voz": "El control está en el sistema, no en la buena voluntad. {1}Los montos los ven solo Compras, Gerencia, el administrador y el jefe del área. {2}Cada usuario tiene solo sus módulos. {3}Las reglas se aplican en la base de datos, del lado del servidor. {4}Y se entra con Google, con un rol asignado; la sesión se cierra sola a la media hora sin uso."
+    },
+    {
+      "id": "trazabilidad",
+      "titulo": "Trazabilidad",
+      "voz": "{1}Cada paso queda registrado: {2}quién actuó, cuándo, y en qué estado quedó el pedido. {3}Así cualquiera ve dónde está lo suyo, sin tener que preguntar."
+    },
+    {
+      "id": "modulos",
+      "titulo": "Más que compras",
+      "voz": "SICS ya es más que compras. Con los mismos permisos suma {1}proveedores y catálogo, {2}contratos de alquiler con sus cuotas y vencimientos, {3}el padrón de personal, {4}el roster de quién está en sitio y quién de franco, {5}y el plan de cada obra, importado desde Primavera."
+    },
+    {
+      "id": "cierre",
+      "titulo": "Hoy y lo que viene",
+      "voz": "{1}Hoy el circuito funciona completo, del pedido a la factura, con permisos y trazabilidad. {2}Lo que sigue: la liquidación mensual de cuenta corriente y los módulos de Recursos Humanos, Logística y Administración. {3}Muchas gracias."
+    }
+  ]
+}

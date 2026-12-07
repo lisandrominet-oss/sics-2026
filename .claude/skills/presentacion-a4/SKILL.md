@@ -20,7 +20,7 @@ Vive en `app/presentacion/` y está **detrás del login** (el middleware no se t
 ## Reglas de diseño
 - Todo en **rem**: 1 rem de referencia = 16 px a 794 px de ancho de hoja; el rem escala con el ancho de la hoja.
 - Texto de lectura **≥ 1,9 rem** (≈ 14 px reales en un celular de 390 px). Poco texto por hoja: un título, una idea y, si hace falta, un celular.
-- Colores y componentes de la app (rediseño B): escala `slate`, tinta (`ink`), amarillo de marca (`brand`) y los tonos de estado; tipografía IBM Plex Sans. Nada de colores crudos (hex) ni de paletas viejas (índigo, violeta, celeste). Sin librerías nuevas ni Motion/GSAP.
+- Colores y componentes de la app (identidad Fiori, ver `CLAUDE.md` y `DESIGN.md`): solo tokens (`slate`, `primary`, `attention`, `inverse`, estados); tipografía Inter. Nada de colores crudos (hex). Sin librerías nuevas ni Motion/GSAP.
 - Movimiento solo con `Aparece` (fade-up de `tailwind.config.ts`); respeta `prefers-reduced-motion`.
 - Siempre en claro: `ForzarClaro` saca la clase `dark`.
 
@@ -38,6 +38,13 @@ Las hojas 3, 4 y 8 llevan capturas reales de la app dentro de una ventana de nav
 - Para ver formularios llenos solo se escribe en los campos: **nunca enviar** (producción).
 - Las capturas recortadas van en `_img/*.jpg` (1360 px de ancho). Se recortan desde arriba con Pillow (`sips` centra el recorte y se come el encabezado). Para actualizarlas: `node scripts/capturas-presentacion.js` regenera `_data/capturas.ts`, que las embebe en base64. No van en `public/`: las imágenes de `public/` son abiertas aunque la página pida login.
 - Ejemplo de trazabilidad completa: la SIC con más pasos (hoy SIC-COMP-2026-0001, 8 estados). Si cambia, actualizar también `RECORRIDO` en `_data/sics-demo.ts`.
+
+## Modo video
+Botón «Reproducir» de la barra → `_video/ModoVideo.tsx`: escenas a pantalla completa (lienzo de 1600 × 900 px que se escala) con voz y subtítulos. Teclas: Espacio, ← →, C, Esc.
+- Guion en `_video/guion.json`: `voz` es lo que se lee y `{n}` marca cuándo entra el elemento n de la escena (las escenas están en `_video/Escenas.tsx` y usan `m[n-1]`).
+- Si cambia el guion: `node scripts/narracion-presentacion.mjs` regenera `_data/narracion.ts` (Edge-TTS `es-AR-TomasNeural` de `~/videos-miconect/.venv`, ffprobe de Homebrew; audio en base64, no en `public/`). El texto se manda al servicio de voz de Microsoft: sin datos personales.
+- Sin `narracion.ts` cargado, cada escena corre con una duración estimada y subtítulos repartidos.
+- Las escenas reusan las capturas (`_data/capturas.ts`) y las maquetas; mismas reglas de datos que las hojas.
 
 ## PDF
 La ruta pide login, así que el PDF lo genera Lisandro desde su Chrome: botón «Guardar PDF» (o Cmd+P, Guardar como PDF, sin márgenes ni encabezados).

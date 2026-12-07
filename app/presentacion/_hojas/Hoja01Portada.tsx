@@ -9,7 +9,7 @@ export default function Hoja01Portada({ total }: { total: number }) {
       <div className="relative px-[3.2rem] pt-[3.4rem]">
         <img src="/brand/logo-completo-color.svg" alt="Servicios Industriales" className="h-[4.6rem] w-auto" />
         <Aparece className="mt-[3.4rem]">
-          <p className="text-[2.1rem] font-medium text-slate-500">Presentación · Octubre 2026</p>
+          <p className="text-[2.1rem] font-medium text-slate-500">Presentación · Diciembre 2026</p>
           <h1 className="mt-[0.6rem] text-[10rem] font-semibold leading-[0.95] tracking-tight text-slate-900">SICS</h1>
           <p className="mt-[1.6rem] max-w-[44rem] text-balance text-[2.6rem] font-medium leading-tight text-slate-700">
             El sistema de compras de Servicios Industriales.

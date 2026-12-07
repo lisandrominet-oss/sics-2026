@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ModoVideo, { precargarNarracion } from "../_video/ModoVideo";
 
-// Barra fija: marca, avance de lectura y botón para guardar el PDF (se oculta al imprimir).
+// Barra fija: marca, avance de lectura, modo video y botón para guardar el PDF (se oculta al imprimir).
 // Va en px y no en rem: no escala con la hoja y se lee igual en cualquier pantalla.
 export default function BarraSuperior({ total }: { total: number }) {
   const [actual, setActual] = useState(1);
   const [avance, setAvance] = useState(0);
+  const [video, setVideo] = useState(false);
+
+  // La voz del modo video se baja en segundo plano, así «Reproducir» arranca al instante.
+  useEffect(() => {
+    const id = window.setTimeout(() => void precargarNarracion(), 1500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     function onScroll() {
@@ -42,6 +50,13 @@ export default function BarraSuperior({ total }: { total: number }) {
           </span>
           <button
             type="button"
+            onClick={() => setVideo(true)}
+            className="press rounded-md bg-primary px-3 py-1.5 text-[13px] font-semibold text-on-primary transition-colors duration-fast hover:bg-primary-hover"
+          >
+            ▶ Reproducir
+          </button>
+          <button
+            type="button"
             onClick={() => window.print()}
             className="press rounded-md bg-white/10 px-3 py-1.5 text-[13px] font-medium text-white transition-colors duration-fast hover:bg-white/20"
           >
@@ -52,6 +67,7 @@ export default function BarraSuperior({ total }: { total: number }) {
       <div className="h-[3px] bg-white/10" aria-hidden="true">
         <div className="h-full origin-left bg-primary" style={{ transform: `scaleX(${avance})` }} />
       </div>
+      {video && <ModoVideo onCerrar={() => setVideo(false)} />}
     </header>
   );
 }

@@ -56,3 +56,7 @@ html.presentacion .aparece:not([data-visto]) { opacity: 0; }
   .hoja *, .hoja *::before, .hoja *::after { box-shadow: none !important; text-shadow: none !important; }
   html.presentacion .aparece { opacity: 1 !important; animation: none !important; transform: none !important; }
 }
+
+/* Modo video (ver _video/ModoVideo.tsx): el rem vuelve a 16 px para que los celulares y maquetas del lienzo
+   de 1600 × 900 tengan sus medidas de referencia, y la página de abajo no scrollea. */
+html.presentacion.pres-video { font-size: 16px; overflow: hidden; scroll-snap-type: none; }
