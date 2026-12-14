@@ -14,8 +14,43 @@ function pageList(page: number, last: number): (number | "…")[] {
   return out;
 }
 
+type Target = { hrefFor?: (page: number) => string; onPage?: (page: number) => void };
+
+/** Un destino de página: link si hay URL, botón si se resuelve en el cliente. */
+function PageLink({
+  target,
+  to,
+  className,
+  rel,
+  children,
+  ...aria
+}: {
+  target: Target;
+  to: number;
+  className: string;
+  rel?: string;
+  children: React.ReactNode;
+  "aria-current"?: "page";
+  "aria-label"?: string;
+}) {
+  if (target.onPage) {
+    const onPage = target.onPage;
+    return (
+      <button type="button" onClick={() => onPage(to)} className={className} {...aria}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link href={target.hrefFor!(to)} className={className} rel={rel} {...aria}>
+      {children}
+    </Link>
+  );
+}
+
 /**
- * Paginado por links (server component): cada página es una URL, así Atrás y compartir funcionan.
+ * Paginado. Con `hrefFor` va por links (server component): cada página es una URL, así Atrás y compartir funcionan.
+ * Con `onPage` (desde un componente de cliente) usa botones y no recarga la página.
  * No se dibuja si todo entra en una página.
  */
 export default function Pagination({
@@ -23,12 +58,13 @@ export default function Pagination({
   pageSize,
   total,
   hrefFor,
+  onPage,
 }: {
   page: number;
   pageSize: number;
   total: number;
-  hrefFor: (page: number) => string;
-}) {
+} & ({ hrefFor: (page: number) => string; onPage?: never } | { onPage: (page: number) => void; hrefFor?: never })) {
+  const target = { hrefFor, onPage } as Target;
   const last = Math.max(1, Math.ceil(total / pageSize));
   if (last <= 1) return null;
   const from = (page - 1) * pageSize + 1;
@@ -41,14 +77,15 @@ export default function Pagination({
       aria-label="Páginas"
       className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 py-3 text-sm"
     >
-      <p className={`text-slate-500 ${numClass}`}>
+      {/* Sin recarga, el lector de pantalla no se entera del cambio: se anuncia el rango. */}
+      <p className={`text-slate-500 ${numClass}`} aria-live={onPage ? "polite" : undefined}>
         {from}–{to} de {total}
       </p>
       <div className="flex items-center gap-1.5">
         {page > 1 ? (
-          <Link href={hrefFor(page - 1)} className={navClass} rel="prev">
+          <PageLink target={target} to={page - 1} className={navClass} rel="prev">
             Anterior
-          </Link>
+          </PageLink>
         ) : (
           <span aria-disabled="true" className={disabledClass}>
             Anterior
@@ -67,8 +104,9 @@ export default function Pagination({
               </li>
             ) : (
               <li key={p}>
-                <Link
-                  href={hrefFor(p)}
+                <PageLink
+                  target={target}
+                  to={p}
                   aria-current={p === page ? "page" : undefined}
                   aria-label={`Página ${p}`}
                   className={`press flex min-h-8 min-w-8 items-center justify-center rounded-lg px-2 font-medium transition-colors duration-fast ease-out-expo ${numClass} ${
@@ -76,16 +114,16 @@ export default function Pagination({
                   }`}
                 >
                   {p}
-                </Link>
+                </PageLink>
               </li>
             )
           )}
         </ul>
 
         {page < last ? (
-          <Link href={hrefFor(page + 1)} className={navClass} rel="next">
+          <PageLink target={target} to={page + 1} className={navClass} rel="next">
             Siguiente
-          </Link>
+          </PageLink>
         ) : (
           <span aria-disabled="true" className={disabledClass}>
             Siguiente
