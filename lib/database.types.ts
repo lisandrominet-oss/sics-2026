@@ -2084,7 +2084,10 @@ export type Database = {
           quantity: number
           received_quantity: number
           reference_link: string | null
+          rejected_at: string | null
+          released_from_order_id: string | null
           requires_quality_cert: boolean
+          returned_quantity: number
           review_note: string | null
           review_status: string
           sic_id: string
@@ -2100,7 +2103,10 @@ export type Database = {
           quantity: number
           received_quantity?: number
           reference_link?: string | null
+          rejected_at?: string | null
+          released_from_order_id?: string | null
           requires_quality_cert?: boolean
+          returned_quantity?: number
           review_note?: string | null
           review_status?: string
           sic_id: string
@@ -2116,13 +2122,23 @@ export type Database = {
           quantity?: number
           received_quantity?: number
           reference_link?: string | null
+          rejected_at?: string | null
+          released_from_order_id?: string | null
           requires_quality_cert?: boolean
+          returned_quantity?: number
           review_note?: string | null
           review_status?: string
           sic_id?: string
           specs?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "sic_items_released_from_order_id_fkey"
+            columns: ["released_from_order_id"]
+            isOneToOne: false
+            referencedRelation: "sic_orders"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sic_items_order_id_fkey"
             columns: ["order_id"]
@@ -2246,6 +2262,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2272,6 +2289,7 @@ export type Database = {
           needed_by_date?: string | null
           on_behalf_of?: string | null
           parent_sic_id?: string | null
+          pending_order_step?: string | null
           plant_id: string
           po_number?: string | null
           project_id?: string | null
@@ -2298,6 +2316,7 @@ export type Database = {
           needed_by_date?: string | null
           on_behalf_of?: string | null
           parent_sic_id?: string | null
+          pending_order_step?: string | null
           plant_id?: string
           po_number?: string | null
           project_id?: string | null
@@ -2437,6 +2456,48 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_order: {
+        Args: { p_aprobar: boolean; p_note?: string; p_order_id: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      award_released_items: {
+        Args: { p_note?: string; p_orders: Json; p_sic_id: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      cancel_order: {
+        Args: { p_note: string; p_order_id: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      correct_delivery: {
+        Args: { p_items: Json; p_note: string; p_sic_id: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      correct_order: {
+        Args: { p_note: string; p_order_id: string; p_po_number: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      gerencia_return_sic: {
+        Args: { p_note: string; p_sic_id: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      register_return: {
+        Args: {
+          p_items: Json
+          p_note?: string
+          p_order_amounts?: Json
+          p_replace: boolean
+          p_sic_id: string
+        }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      reopen_rejected_sic: {
+        Args: { p_note: string; p_sic_id: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
+      validate_order: {
+        Args: { p_aprobar: boolean; p_note?: string; p_order_id: string }
+        Returns: Database["public"]["Tables"]["sics"]["Row"]
+      }
       can_manage_obras: { Args: never; Returns: boolean }
       can_view_obras: { Args: never; Returns: boolean }
       obra_import: {
@@ -2585,6 +2646,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2626,6 +2688,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2704,6 +2767,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2744,6 +2808,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2779,6 +2844,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2818,6 +2884,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2935,6 +3002,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -2975,6 +3043,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3069,6 +3138,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3103,6 +3173,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3142,6 +3213,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3229,6 +3301,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3313,6 +3386,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3453,6 +3527,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3488,6 +3563,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3963,6 +4039,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -3998,6 +4075,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -4140,6 +4218,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -4175,6 +4254,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
@@ -4354,6 +4434,7 @@ export type Database = {
           needed_by_date: string | null
           on_behalf_of: string | null
           parent_sic_id: string | null
+          pending_order_step: string | null
           plant_id: string
           po_number: string | null
           project_id: string | null
