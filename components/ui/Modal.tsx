@@ -9,6 +9,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // En celular se muestra como panel desde abajo (bottom-sheet) con scroll interno; desde 640 px, centrado.
+// La variante `dialog` lleva una X arriba a la derecha (`data-modal-close`); el foco inicial la saltea y cae en el primer campo o botón.
 // `variant="bare"`: sin panel ni título visible (visor de imágenes); `title` queda solo como nombre accesible.
 // Para cambiar el ancho, pasar `className` con `sm:max-w-*`.
 // Al cerrar, el panel sigue montado mientras dura la salida (140-180 ms, más corta que la entrada) y después se desmonta.
@@ -53,7 +54,7 @@ export default function Modal({
     // Foco inicial dentro del diálogo.
     // Se buscan en todo el overlay (no solo el panel) para incluir el botón de cerrar de la variante bare.
     const focusables = () => Array.from(overlayRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
-    (focusables()[0] ?? panel)?.focus();
+    (focusables().find((el) => !el.hasAttribute("data-modal-close")) ?? panel)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -134,9 +135,26 @@ export default function Modal({
         )}
       >
         <Fragment key={generation.current}>
-          <h2 id={titleId} className={bare ? "sr-only" : "text-base font-semibold text-slate-900"}>
-            {title}
-          </h2>
+          {bare ? (
+            <h2 id={titleId} className="sr-only">
+              {title}
+            </h2>
+          ) : (
+            <div className="flex items-start justify-between gap-3">
+              <h2 id={titleId} className="text-base font-semibold text-slate-900">
+                {title}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar"
+                data-modal-close=""
+                className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 sm:h-8 sm:w-8"
+              >
+                <IconX className="h-5 w-5" />
+              </button>
+            </div>
+          )}
           {children}
         </Fragment>
       </div>

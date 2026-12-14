@@ -363,7 +363,7 @@ export function AwardPanel({
                   <span className="flex items-baseline gap-2 text-sm">
                     <span className="shrink-0 font-medium text-slate-900">OC {i + 1}</span>
                     <span className={cn("truncate", name ? "text-slate-800" : "text-slate-400")}>
-                      {name ?? (d.purchaseType === "directa" ? "Sin proveedor" : "Elegí el proveedor")}
+                      {name ?? (d.purchaseType === "directa" ? "Sin proveedor" : "Seleccionar proveedor")}
                     </span>
                   </span>
                   <span className={`${numClass} mt-0.5 block text-xs text-slate-500`}>
@@ -506,7 +506,7 @@ function AwardOrderDialog({
           aria-label={`Proveedor ${label}`}
           className={cn(inputClass, "bg-surface", providerError && "border-red-400")}
         >
-          <option value="">Elegí…</option>
+          <option value="">Seleccionar…</option>
           {options.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
