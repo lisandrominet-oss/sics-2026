@@ -417,6 +417,9 @@ export default async function SicDetailPage({
         startActive={sic.status === "cotizando"}
         items={activeItems.map((it) => ({ id: it.id, orderId: it.order_id }))}
         orders={orders}
+        quoteFiles={(files ?? [])
+          .filter((f) => f.file_type === "cotizacion" && !f.item_id)
+          .map((f) => ({ id: f.id, orderId: f.order_id }))}
         providers={activeProviders}
       >
       <div className={cn("grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-6")}>

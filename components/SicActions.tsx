@@ -145,6 +145,7 @@ export default function SicActions({
   const [dialog, setDialog] = useState<null | "faltante" | "anular">(null);
   const confirm = useConfirm();
   const confirming = useRef(false);
+  const comparisonInput = useRef<HTMLInputElement>(null);
   // Monto de cada OC de cuenta corriente (se carga con la orden emitida o recibida).
   const [ccAmounts, setCcAmounts] = useState<Record<string, string>>(() =>
     Object.fromEntries(orders.map((o) => [o.id, o.amount !== null ? String(o.amount) : ""]))
@@ -166,7 +167,7 @@ export default function SicActions({
       .from("sic-files")
       .upload(path, file, { contentType: file.type || "application/octet-stream" });
     if (upErr) throw upErr;
-    const { error: rpcErr } = await supabase.rpc("attach_file", {
+    const { data, error: rpcErr } = await supabase.rpc("attach_file", {
       p_sic_id: sicId,
       p_file_type: fileType,
       p_storage_path: path,
@@ -175,6 +176,7 @@ export default function SicActions({
       ...(orderId ? { p_order_id: orderId } : {}),
     });
     if (rpcErr) throw rpcErr;
+    return (data as SicFile | null) ?? null;
   }
 
   // Varios archivos (arrastrados juntos o elegidos juntos): se suben en fila dentro de una sola acción.
@@ -193,13 +195,78 @@ export default function SicActions({
     return { error: null };
   }
 
+  // Cotizaciones de una OC: se suben como archivo de la SIC y award_sic las vincula a su OC al adjudicar.
+  // Se recuerdan las recién subidas: el refresh de la página puede tardar en traerlas en existingFiles.
+  const uploadedQuotes = useRef<Record<string, SicFile>>({});
+  const quoteById = (id: string) => existingFiles.find((f) => f.id === id) ?? uploadedQuotes.current[id];
+  async function uploadQuotes(files: File[]): Promise<string[]> {
+    const ids: string[] = [];
+    setLoading(true);
+    try {
+      for (const f of files) {
+        const row = await uploadFile(f, "cotizacion");
+        if (row) {
+          uploadedQuotes.current[row.id] = row;
+          ids.push(row.id);
+        }
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : (e as { message?: string })?.message ?? "Ocurrió un error";
+      notify.error("No se pudo subir la cotización", msg);
+    } finally {
+      setLoading(false);
+      router.refresh();
+    }
+    return ids;
+  }
+
+  const quoteField = (fileIds: string[], onChange: (fn: (prev: string[]) => string[]) => void) => (
+    <MultiFileRow
+      disabled={loading}
+      label="Cotización"
+      files={fileIds.map(quoteById).filter((f): f is SicFile => !!f)}
+      onUpload={async (fs) => {
+        const ids = await uploadQuotes(fs);
+        if (ids.length > 0) onChange((prev) => [...prev, ...ids]);
+      }}
+      onDelete={(f) =>
+        run(
+          async () => {
+            const res = await deleteFile(f);
+            // Sale del borrador solo si se borró de verdad.
+            if (!res.error) onChange((prev) => prev.filter((id) => id !== f.id));
+            return res;
+          },
+          { keepNote: true }
+        )
+      }
+    />
+  );
+
+  // Cotizaciones que quedaron sin OC (se quitó la OC o se canceló la adjudicación). El comentario no se toca.
+  const discardQuotes = (ids: string[]) => {
+    const toDelete = ids.map(quoteById).filter((f): f is SicFile => !!f);
+    if (toDelete.length === 0) return;
+    run(
+      async () => {
+        for (const f of toDelete) {
+          const res = await deleteFile(f);
+          if (res.error) return res;
+        }
+        return { error: null };
+      },
+      { keepNote: true }
+    );
+  };
+
   async function deleteFile(file: SicFile) {
     const supabase = createClient();
     await supabase.storage.from("sic-files").remove([file.storage_path]);
     return supabase.rpc("delete_sic_file", { p_file_id: file.id });
   }
 
-  async function run(action: () => Promise<{ error: { message: string } | null }>) {
+  // keepNote: acciones de archivos durante la adjudicación, que no deben borrar el comentario ya escrito.
+  async function run(action: () => Promise<{ error: { message: string } | null }>, opts?: { keepNote?: boolean }) {
     setLoading(true);
     try {
       const { error } = await action();
@@ -207,7 +274,7 @@ export default function SicActions({
         notify.error("No se pudo completar la acción", error.message);
         return;
       }
-      setNote("");
+      if (!opts?.keepNote) setNote("");
       notify.success("Cambios guardados");
       router.refresh();
     } catch (e) {
@@ -266,6 +333,9 @@ export default function SicActions({
           currency={currency}
           gerenciaThreshold={gerenciaThreshold}
           noteField={NoteBox}
+          hasNote={note.trim() !== ""}
+          quoteField={quoteField}
+          onDiscardQuotes={discardQuotes}
           loading={loading}
           onCancel={() => award.setActive(false)}
           onSubmit={submitAward}
@@ -372,6 +442,9 @@ export default function SicActions({
           currency={currency}
           gerenciaThreshold={gerenciaThreshold}
           noteField={NoteBox}
+          hasNote={note.trim() !== ""}
+          quoteField={quoteField}
+          onDiscardQuotes={discardQuotes}
           loading={loading}
           onSubmit={submitAward}
         />
@@ -633,8 +706,21 @@ export default function SicActions({
     );
   }
 
+  // La comparación de precios (archivo de la SIC) se adjunta desde el menú mientras se adjudica.
+  const canAttachComparison = isCompras && (status === "cotizando" || (status === "enviada" && !!award?.active));
+  const comparison = findFile("comparacion");
+
   // Acciones secundarias en el menú "⋯": no compiten con la acción de la etapa.
   const menuItems: MenuItem[] = [
+    ...(canAttachComparison
+      ? [
+          {
+            label: comparison ? "Reemplazar comparación" : "Adjuntar comparación",
+            icon: <IconClip className="h-4 w-4" />,
+            onSelect: () => comparisonInput.current?.click(),
+          },
+        ]
+      : []),
     ...(canRegisterShortfall
       ? [{ label: "Registrar faltante", icon: <IconPackage className="h-4 w-4" />, onSelect: () => setDialog("faltante") }]
       : []),
@@ -643,7 +729,7 @@ export default function SicActions({
       : []),
     ...(canCancel
       ? [
-          ...(canRegisterShortfall || canEditBeforeCompras ? [{ type: "separator" as const }] : []),
+          ...(canRegisterShortfall || canEditBeforeCompras || canAttachComparison ? [{ type: "separator" as const }] : []),
           { label: "Anular SIC", icon: <IconBan />, danger: true, onSelect: () => setDialog("anular") },
         ]
       : []),
@@ -664,6 +750,26 @@ export default function SicActions({
             )}
           </div>
           {menuItems.length > 0 && <Menu items={menuItems} />}
+          {canAttachComparison && (
+            <input
+              ref={comparisonInput}
+              type="file"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                run(async () => {
+                  if (comparison) {
+                    const { error } = await deleteFile(comparison);
+                    if (error) return { error };
+                  }
+                  await uploadFile(f, "comparacion");
+                  return { error: null };
+                });
+              }}
+            />
+          )}
         </div>
         {panel && !panelIsEditor && <div className="mt-4 border-t border-slate-100 pt-4">{panel}</div>}
       </Card>
@@ -699,29 +805,6 @@ export default function SicActions({
                   </div>
                 </div>
               ))}
-            </div>
-          </ActionCard>
-        </Card>
-      )}
-      {/* Cotizaciones y comparación: respaldo de la adjudicación, en su propia tarjeta (no se mezclan con las OC ni el total). */}
-      {isCompras && (status === "cotizando" || (status === "enviada" && award?.active)) && (
-        <Card>
-          <ActionCard title="Cotizaciones" icon={<IconFileText className="h-4 w-4" />}>
-            <div className="space-y-1.5">
-              <MultiFileRow
-                disabled={loading}
-                label="Cotizaciones"
-                files={existingFiles.filter((f) => f.file_type === "cotizacion")}
-                onUpload={(fs) => run(() => uploadFiles(fs, "cotizacion"))}
-                onDelete={(f) => run(() => deleteFile(f))}
-              />
-              <FileRow
-                disabled={loading}
-                label="Comparación"
-                file={findFile("comparacion")}
-                onUpload={(f) => run(() => uploadFile(f, "comparacion").then(() => ({ error: null })))}
-                onDelete={(f) => run(() => deleteFile(f))}
-              />
             </div>
           </ActionCard>
         </Card>
