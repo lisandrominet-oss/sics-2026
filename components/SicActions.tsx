@@ -2,6 +2,7 @@
 
 import { inputClass, inputCompactClass, eyebrowClass, numClass } from "@/lib/ui";
 import { cn } from "@/lib/cn";
+import { orderLabel, type SicOrder } from "@/lib/sicOrders";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import InfoTip from "@/components/ui/InfoTip";
@@ -52,25 +53,6 @@ type SicFile = {
   // OC a la que pertenece (orden de compra, remito o factura de un proveedor).
   order_id?: string | null;
 };
-
-/** Orden de compra de la SIC: una por proveedor. El monto llega null si el usuario no puede verlo. */
-export type SicOrder = {
-  id: string;
-  position: number;
-  providerId: string | null;
-  // Nombre del proveedor: null si el usuario no puede verlo (operativo) o si la OC es anterior a este cambio.
-  providerName: string | null;
-  poNumber: string | null;
-  status: "pendiente" | "emitida" | "recibida" | "anulada";
-  isService: boolean;
-  amount: number | null;
-  approvedAmount: number | null;
-};
-
-/** Rótulo de una OC: el proveedor si se puede ver; si no, "OC 1", "OC 2". */
-export function orderLabel(o: Pick<SicOrder, "providerName" | "position">) {
-  return o.providerName ?? `OC ${o.position}`;
-}
 
 type EditItem = {
   id: string;
