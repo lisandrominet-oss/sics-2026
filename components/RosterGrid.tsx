@@ -293,13 +293,13 @@ export default function RosterGrid({
             ))}
           </select>
           <div className="flex w-full items-center gap-1.5 sm:w-auto">
-            <Link href={hrefFor(addDays(from, -days))} className={buttonClass({ variant: "secondary", size: "sm", className: "w-11 px-0 sm:w-8" })} aria-label="Período anterior">
+            <Link href={hrefFor(addDays(from, -days))} className={buttonClass({ variant: "ghost", size: "sm", className: "w-11 px-0 sm:w-8" })} aria-label="Período anterior">
               <IconArrowLeft className="h-5 w-5" />
             </Link>
-            <Link href={`/roster?sitio=${siteId}&dias=${days}`} className={buttonClass({ variant: "secondary", size: "sm", className: "flex-1 sm:flex-none" })}>
+            <Link href={`/roster?sitio=${siteId}&dias=${days}`} className={buttonClass({ variant: "ghost", size: "sm", className: "flex-1 sm:flex-none" })}>
               Hoy
             </Link>
-            <Link href={hrefFor(addDays(from, days))} className={buttonClass({ variant: "secondary", size: "sm", className: "w-11 px-0 sm:w-8" })} aria-label="Período siguiente">
+            <Link href={hrefFor(addDays(from, days))} className={buttonClass({ variant: "ghost", size: "sm", className: "w-11 px-0 sm:w-8" })} aria-label="Período siguiente">
               <IconArrowRight className="h-5 w-5" />
             </Link>
           </div>

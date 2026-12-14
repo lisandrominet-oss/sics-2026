@@ -309,7 +309,7 @@ export default function RemitoDispatchEditor({ projects, items, dispatch, lines:
                   <span className="text-slate-700">{i.description}</span>
                   <span className={`ml-2 text-xs text-slate-500 ${numClass}`}>Stock {fmtQty(i.stock)} {i.unit}</span>
                 </span>
-                <Button size="sm" variant="secondary" disabled={usedIds.has(i.id)} onClick={() => addItem(i)}>
+                <Button size="sm" variant="ghost" disabled={usedIds.has(i.id)} onClick={() => addItem(i)}>
                   {usedIds.has(i.id) ? "Cargado" : "Agregar"}
                 </Button>
               </li>

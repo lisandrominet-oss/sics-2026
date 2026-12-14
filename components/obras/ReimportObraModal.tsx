@@ -147,7 +147,7 @@ export default function ReimportObraModal({
             </p>
           )}
           <div className="flex justify-end border-t border-slate-200 pt-4">
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               Cancelar
             </Button>
           </div>
@@ -272,7 +272,7 @@ export default function ReimportObraModal({
               Elegir otro archivo
             </Button>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button variant="secondary" onClick={onClose} disabled={saving}>
+              <Button variant="ghost" onClick={onClose} disabled={saving}>
                 Cancelar
               </Button>
               <Button onClick={confirmUpdate} loading={saving} disabled={!!noChanges}>

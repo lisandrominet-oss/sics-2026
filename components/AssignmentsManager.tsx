@@ -314,7 +314,7 @@ function EndForm({ assignment, onDone, onCancel }: { assignment: RosterAssignmen
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>
+        <Button variant="ghost" onClick={onCancel} disabled={busy}>
           Cancelar
         </Button>
         <Button type="submit" variant="danger" loading={busy}>

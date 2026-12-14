@@ -318,7 +318,7 @@ export default function AssignmentForm({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>
+        <Button variant="ghost" onClick={onCancel} disabled={busy}>
           Cancelar
         </Button>
         <Button type="submit" loading={busy}>

@@ -284,7 +284,7 @@ function DayTab({ person, day, today, cell, onDone }: { person: PanelPerson; day
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={onDone} disabled={busy}>
+          <Button variant="ghost" onClick={onDone} disabled={busy}>
             Cerrar
           </Button>
           {!blocked && (
@@ -455,7 +455,7 @@ function PeriodTab({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onDone} disabled={busy}>
+          <Button variant="ghost" onClick={onDone} disabled={busy}>
             Cerrar
           </Button>
           <Button type="submit" loading={busy}>

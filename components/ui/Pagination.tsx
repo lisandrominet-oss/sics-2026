@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/Button";
+import { IconChevronDown } from "@/components/icons";
 import { numClass } from "@/lib/ui";
+import { cn } from "@/lib/cn";
 
 /** Páginas a mostrar: la primera, la última y las vecinas de la actual; "…" donde hay salto. */
 function pageList(page: number, last: number): (number | "…")[] {
@@ -69,8 +71,11 @@ export default function Pagination({
   if (last <= 1) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
-  const navClass = buttonClass({ variant: "secondary" });
-  const disabledClass = buttonClass({ variant: "secondary", className: "pointer-events-none opacity-50" });
+  // Anterior/Siguiente como acciones de texto (sin caja): el borde queda para pocas acciones de la cabecera.
+  const navClass = buttonClass({ variant: "ghost" });
+  const disabledClass = buttonClass({ variant: "ghost", className: "pointer-events-none opacity-50" });
+  const prevIcon = <IconChevronDown className="h-4 w-4 rotate-90" />;
+  const nextIcon = <IconChevronDown className="h-4 w-4 -rotate-90" />;
 
   return (
     <nav
@@ -84,10 +89,12 @@ export default function Pagination({
       <div className="flex items-center gap-1.5">
         {page > 1 ? (
           <PageLink target={target} to={page - 1} className={navClass} rel="prev">
+            {prevIcon}
             Anterior
           </PageLink>
         ) : (
           <span aria-disabled="true" className={disabledClass}>
+            {prevIcon}
             Anterior
           </span>
         )}
@@ -109,9 +116,12 @@ export default function Pagination({
                   to={p}
                   aria-current={p === page ? "page" : undefined}
                   aria-label={`Página ${p}`}
-                  className={`press flex min-h-8 min-w-8 items-center justify-center rounded-lg px-2 font-medium transition-colors duration-fast ease-out-expo ${numClass} ${
-                    p === page ? "bg-primary-soft font-semibold text-primary" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
+                  className={cn(
+                    "press flex min-h-8 min-w-8 items-center justify-center px-2 font-medium underline-offset-[6px] transition-colors duration-fast ease-out-expo",
+                    numClass,
+                    // Página actual: azul y subrayada, sin fondo (no se lee como otro botón).
+                    p === page ? "font-semibold text-primary underline decoration-2" : "text-slate-600 hover:text-primary"
+                  )}
                 >
                   {p}
                 </PageLink>
@@ -123,10 +133,12 @@ export default function Pagination({
         {page < last ? (
           <PageLink target={target} to={page + 1} className={navClass} rel="next">
             Siguiente
+            {nextIcon}
           </PageLink>
         ) : (
           <span aria-disabled="true" className={disabledClass}>
             Siguiente
+            {nextIcon}
           </span>
         )}
       </div>

@@ -341,7 +341,8 @@ export function AwardPanel({
 
   return (
     <div>
-      <ul className="space-y-2">
+      {/* Lista con divisores (sin una caja por OC): cada fila abre su ventanita. */}
+      <ul className="divide-y divide-slate-200 border-y border-slate-200">
         {drafts.map((d, i) => {
           const e = errorsOf(a, d);
           const firstError = e.provider ?? e.amount ?? e.items;
@@ -354,8 +355,8 @@ export function AwardPanel({
                 type="button"
                 onClick={() => setOpenKey(d.key)}
                 className={cn(
-                  "press flex w-full items-center gap-3 rounded-lg border bg-surface px-3 py-2.5 text-left transition-colors duration-fast ease-out-expo hover:border-primary",
-                  tried && firstError ? "border-red-300" : "border-slate-200"
+                  "press flex w-full items-center gap-3 border-l-2 px-2 py-2.5 text-left transition-colors duration-fast ease-out-expo hover:bg-slate-50",
+                  tried && firstError ? "border-red-500" : "border-transparent"
                 )}
               >
                 <span className="min-w-0 flex-1">

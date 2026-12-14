@@ -215,7 +215,7 @@ export function FormShell({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onCancel} disabled={busy}>
+        <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
           Cancelar
         </Button>
         <Button type="submit" size="sm" loading={busy}>

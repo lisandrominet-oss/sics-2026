@@ -169,12 +169,12 @@ export default function EmployeeDetail({
               Editar
             </Button>
             {status === "activo" && (
-              <Button variant="secondary" onClick={startLicense} disabled={busy}>
+              <Button variant="ghost" onClick={startLicense} disabled={busy}>
                 Iniciar licencia
               </Button>
             )}
             {status === "licencia" && (
-              <Button variant="secondary" onClick={endLicense} disabled={busy}>
+              <Button variant="ghost" onClick={endLicense} disabled={busy}>
                 Terminar licencia
               </Button>
             )}
@@ -258,7 +258,7 @@ export default function EmployeeDetail({
             <textarea value={bajaNote} onChange={(e) => setBajaNote(e.target.value)} rows={2} maxLength={500} className={inputClass} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setBajaOpen(false)} disabled={busy}>
+            <Button variant="ghost" onClick={() => setBajaOpen(false)} disabled={busy}>
               Cancelar
             </Button>
             <Button type="submit" variant="danger" loading={busy}>

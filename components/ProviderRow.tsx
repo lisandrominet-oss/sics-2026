@@ -246,10 +246,10 @@ export default function ProviderRow({
               <InfoItem label="Contacto" value={provider.contact_name || "-"} />
               <InfoItem label="Cuenta corriente" value={provider.has_current_account ? "Habilitada" : "No"} />
               <div className="col-span-2 flex flex-wrap gap-2 pt-1">
-                <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+                <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
                   Editar datos
                 </Button>
-                <Button variant="secondary" size="sm" onClick={toggleActive}>
+                <Button variant="ghost" size="sm" onClick={toggleActive}>
                   {provider.active ? "Archivar" : "Reactivar"}
                 </Button>
                 <Button variant="danger-outline" size="sm" onClick={remove}>
@@ -301,7 +301,7 @@ export default function ProviderRow({
                 <Button onClick={save} loading={saving}>
                   {saving ? "Guardando…" : "Guardar"}
                 </Button>
-                <Button variant="secondary" onClick={() => setEditing(false)}>
+                <Button variant="ghost" onClick={() => setEditing(false)}>
                   Cancelar
                 </Button>
               </div>

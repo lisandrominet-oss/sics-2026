@@ -158,8 +158,8 @@ export default function ItemsEditor({
         </div>
       ))}
 
-      <Button variant="secondary" size="sm" onClick={addItem} disabled={items.length >= MAX_SIC_ITEMS}>
-        Agregar artículo ({items.length}/{MAX_SIC_ITEMS})
+      <Button variant="link" size="sm" onClick={addItem} disabled={items.length >= MAX_SIC_ITEMS}>
+        + Agregar artículo ({items.length}/{MAX_SIC_ITEMS})
       </Button>
     </div>
   );

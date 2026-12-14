@@ -370,9 +370,11 @@ export default function ContractForm({
             </div>
           ))}
         </div>
-        <Button variant="secondary" size="sm" onClick={addItem} className="mt-3">
-          + Agregar equipo
-        </Button>
+        <div className="mt-3">
+          <Button variant="link" size="sm" onClick={addItem}>
+            + Agregar equipo
+          </Button>
+        </div>
       </div>
 
       {error && <p role="alert" className="animate-shake text-sm text-red-600">{error}</p>}

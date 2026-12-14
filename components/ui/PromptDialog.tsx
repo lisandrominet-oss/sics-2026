@@ -113,7 +113,7 @@ function PromptForm({
         ))}
       </div>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" onClick={onClose} disabled={busy}>
+        <Button variant="ghost" onClick={onClose} disabled={busy}>
           Cancelar
         </Button>
         <Button type="submit" variant={destructive ? "danger" : "primary"} loading={busy}>

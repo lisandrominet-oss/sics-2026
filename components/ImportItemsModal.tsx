@@ -150,7 +150,7 @@ export default function ImportItemsModal({
             <Button variant="link" size="sm" onClick={() => downloadCsv("plantilla-articulos-sic.csv", itemsTemplateCsv())}>
               Descargar plantilla vacía
             </Button>
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               Cancelar
             </Button>
           </div>
@@ -232,7 +232,7 @@ export default function ImportItemsModal({
               Pegar otras filas
             </Button>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button variant="secondary" onClick={onClose}>
+              <Button variant="ghost" onClick={onClose}>
                 Cancelar
               </Button>
               <Button onClick={confirmImport} disabled={selected.size === 0 || overLimit}>

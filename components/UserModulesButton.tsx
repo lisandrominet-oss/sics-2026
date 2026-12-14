@@ -109,7 +109,7 @@ export default function UserModulesButton({
           })}
         </ul>
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setOpen(false)}>
+          <Button variant="ghost" onClick={() => setOpen(false)}>
             Cancelar
           </Button>
           <Button onClick={save} loading={saving}>

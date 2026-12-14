@@ -150,7 +150,7 @@ export default function ImportObraModal({
             >
               Descargar plantilla CSV
             </Button>
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               Cancelar
             </Button>
           </div>
@@ -259,7 +259,7 @@ export default function ImportObraModal({
               Elegir otro archivo
             </Button>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button variant="secondary" onClick={onClose} disabled={saving}>
+              <Button variant="ghost" onClick={onClose} disabled={saving}>
                 Cancelar
               </Button>
               <Button onClick={confirmImport} loading={saving}>

@@ -168,7 +168,7 @@ export default function EmployeeForm({
 
       <div className="flex justify-end gap-2 pt-2">
         {(onCancel || !employee) && (
-          <Button variant="secondary" onClick={onCancel ?? (() => router.push("/personal"))} disabled={loading}>
+          <Button variant="ghost" onClick={onCancel ?? (() => router.push("/personal"))} disabled={loading}>
             Cancelar
           </Button>
         )}

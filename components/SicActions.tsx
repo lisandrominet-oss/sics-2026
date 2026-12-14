@@ -492,7 +492,8 @@ export default function SicActions({
         title={pendingOrders.length > 1 ? "Órdenes de compra" : "Orden de compra"}
         icon={<IconReceipt className="h-4 w-4" />}
       >
-        <div className="space-y-3">
+        {/* Varias OC: separadas por divisores, sin una caja por orden. */}
+        <div className="divide-y divide-slate-200 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
           {pendingOrders.map((o) => (
             <IssueOrderRow
               key={o.id}
@@ -1179,7 +1180,7 @@ function IssueOrderRow({
   const providerError = tried && needsProvider && providerRequired && !providerId ? "Elegí el proveedor" : undefined;
 
   return (
-    <div className={cn(multi && "rounded-lg border border-slate-200 p-3")}>
+    <div>
       {multi && (
         <div className="mb-1 flex items-baseline justify-between gap-2">
           <span className="min-w-0 text-sm font-medium text-slate-900 [overflow-wrap:anywhere]">{orderLabel(order)}</span>
@@ -1603,7 +1604,7 @@ function ObservacionEditor({
             <Button onClick={save} loading={loading}>
               {loading ? "Guardando…" : mode === "edicion" ? "Sí, guardar" : "Sí, reenviar"}
             </Button>
-            <Button variant="secondary" onClick={() => setConfirming(false)} disabled={loading}>
+            <Button variant="ghost" onClick={() => setConfirming(false)} disabled={loading}>
               Seguir editando
             </Button>
           </div>
@@ -1612,7 +1613,7 @@ function ObservacionEditor({
         <div className="mt-4 flex flex-wrap gap-2">
           <Button type="submit">{mode === "edicion" ? "Guardar cambios" : "Guardar y reenviar"}</Button>
           {onCancel && (
-            <Button variant="secondary" onClick={onCancel}>
+            <Button variant="ghost" onClick={onCancel}>
               Cancelar
             </Button>
           )}
@@ -1696,18 +1697,18 @@ function ItemReviewPanel({
   }
 
   return (
-    <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="mt-4 rounded-lg bg-slate-50 p-3">
       <div className="flex items-center justify-between">
         <p className={eyebrowClass}>Revisión por artículo</p>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Cerrar
         </Button>
       </div>
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 divide-y divide-slate-200">
         {items.map((it, i) => {
           const d = decisions[it.id];
           return (
-            <div key={it.id} className="rounded-lg border border-slate-200 bg-surface p-3">
+            <div key={it.id} className="py-3 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-slate-800">
                   <span className="text-slate-400">{i + 1}.</span> {it.description}{" "}

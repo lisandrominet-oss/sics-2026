@@ -59,9 +59,10 @@ export default function Menu({ items, label = "Más acciones" }: { items: MenuIt
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "press inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors duration-fast sm:h-8 sm:w-8",
-          "hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-          open && "border-primary bg-primary-soft text-primary"
+          // Sin borde en reposo: el fondo aparece solo al pasar el mouse o con el menú abierto.
+          "press inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition-colors duration-fast sm:h-8 sm:w-8",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          open ? "bg-primary-soft text-primary" : "hover:bg-slate-100 hover:text-primary"
         )}
       >
         <IconMore className="h-5 w-5" />

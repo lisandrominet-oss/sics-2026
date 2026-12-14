@@ -184,7 +184,7 @@ export default function RemitoItemsManager({ items, role }: { items: RemitoItem[
           <Field label="Cantidad">{(p) => <input {...p} required autoFocus type="number" step="0.01" inputMode="decimal" value={stockQty} onChange={(e) => setStockQty(e.target.value)} className={inputClass} />}</Field>
           <Field label="Nota (opcional)">{(p) => <input {...p} value={stockNote} onChange={(e) => setStockNote(e.target.value)} className={inputClass} />}</Field>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" type="button" onClick={() => setStockFor(null)}>Cancelar</Button>
+            <Button variant="ghost" type="button" onClick={() => setStockFor(null)}>Cancelar</Button>
             <Button type="submit" loading={busy === stockFor?.id}>Guardar</Button>
           </div>
         </form>

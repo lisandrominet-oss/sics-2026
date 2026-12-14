@@ -270,7 +270,7 @@ function DatosTab({
               <Button variant="secondary" onClick={() => setEditOpen((v) => !v)}>
                 {editOpen ? "Cancelar" : "Editar contrato"}
               </Button>
-              <Button variant="secondary" onClick={() => setRenewOpen((v) => !v)}>
+              <Button variant="ghost" onClick={() => setRenewOpen((v) => !v)}>
                 {renewOpen ? "Cancelar" : "Renovar"}
               </Button>
               <Button variant="danger-outline" onClick={() => setReturnOpen((v) => !v)}>
@@ -559,10 +559,10 @@ function ItemCard({
           <Button variant="secondary" size="sm" onClick={() => setEditItemOpen((v) => !v)}>
             {editItemOpen ? "Cancelar" : "Editar equipo"}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setUsageFormOpen((v) => !v)}>
+          <Button variant="ghost" size="sm" onClick={() => setUsageFormOpen((v) => !v)}>
             Cargar horas del mes
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setRateFormOpen((v) => !v)}>
+          <Button variant="ghost" size="sm" onClick={() => setRateFormOpen((v) => !v)}>
             Ajustar tarifa
           </Button>
         </div>
@@ -671,7 +671,7 @@ function EditItemForm({
   const showVehicleFields = item.type === "maquina" || item.type === "camioneta";
 
   return (
-    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+    <div className="mt-3 rounded-lg bg-slate-50 p-4">
       <p className="text-xs font-semibold text-slate-700">Editar datos del equipo</p>
       <div className="mt-2">
         <label className={labelClass}>Descripción</label>
@@ -788,7 +788,7 @@ function RateForm({ itemId, onDone, onError }: { itemId: string; onDone: () => v
   }
 
   return (
-    <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+    <div className="mt-4 rounded-lg bg-slate-50 p-4">
       <p className="text-xs font-semibold text-slate-700">Nuevo ajuste de tarifa</p>
       <div className="mt-2 grid grid-cols-2 gap-3">
         <div>
@@ -884,7 +884,7 @@ function UsageForm({
   }
 
   return (
-    <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+    <div className="mt-4 rounded-lg bg-slate-50 p-4">
       <p className="text-xs font-semibold text-slate-700">Cargar horas del mes</p>
       <div className="mt-2 grid grid-cols-2 gap-3">
         <div>
@@ -1145,7 +1145,7 @@ function CuotasTab({
                         onClick={() => { setPaymentFormFor(null); setDetailFor(null); setInvoiceFormFor((v) => (v === inst.id ? null : inst.id)); }}
                         title={isInvoiceOpen ? "Cancelar" : "Subir factura"}
                         aria-label={isInvoiceOpen ? "Cancelar" : "Subir factura"}
-                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md border xl:h-8 xl:w-8 ${isInvoiceOpen ? "border-primary bg-primary-soft text-primary" : "border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"}`}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md xl:h-8 xl:w-8 ${isInvoiceOpen ? "bg-primary-soft text-primary" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
                       >
                         <IconFileText className="h-4 w-4" />
                       </button>
@@ -1153,7 +1153,7 @@ function CuotasTab({
                         onClick={() => { setInvoiceFormFor(null); setDetailFor(null); setPaymentFormFor((v) => (v === inst.id ? null : inst.id)); }}
                         title={isPaymentOpen ? "Cancelar" : "Subir recibo"}
                         aria-label={isPaymentOpen ? "Cancelar" : "Subir recibo"}
-                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md border xl:h-8 xl:w-8 ${isPaymentOpen ? "border-primary bg-primary-soft text-primary" : "border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"}`}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-md xl:h-8 xl:w-8 ${isPaymentOpen ? "bg-primary-soft text-primary" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
                       >
                         <IconReceipt className="h-4 w-4" />
                       </button>
@@ -1169,7 +1169,7 @@ function CuotasTab({
                       onClick={() => { setInvoiceFormFor(null); setPaymentFormFor(null); setDetailFor((v) => (v === inst.id ? null : inst.id)); }}
                       aria-label={isDetailOpen ? "Ocultar detalle de la cuota" : "Ver detalle de la cuota"}
                       aria-expanded={isDetailOpen}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-md border xl:h-8 xl:w-8 border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md xl:h-8 xl:w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                     >
                       <IconChevronDown
                         className={`h-4 w-4 transition-transform ease-drawer ${isDetailOpen ? "rotate-180 duration-open" : "duration-close"}`}
@@ -1404,7 +1404,7 @@ function EditComprobanteForm({
   }
 
   return (
-    <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
+    <div className="mt-2 rounded-lg bg-slate-50 p-4">
       <p className="text-xs font-semibold text-slate-700">Editar {isPago ? "pago" : "comprobante"}</p>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>

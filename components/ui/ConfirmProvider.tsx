@@ -51,7 +51,7 @@ export default function ConfirmProvider({ children }: { children: ReactNode }) {
       <Modal open={options !== null} onClose={() => close(false)} title={shown?.title ?? ""}>
         {shown?.description && <p className="mt-2 text-sm text-slate-500">{shown.description}</p>}
         <div className="mt-6 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => close(false)}>
+          <Button variant="ghost" onClick={() => close(false)}>
             {shown?.cancelLabel ?? "Cancelar"}
           </Button>
           <Button variant={shown?.destructive ? "danger" : "primary"} onClick={() => close(true)}>

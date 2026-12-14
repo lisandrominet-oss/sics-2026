@@ -555,7 +555,7 @@ export default function ObraDetail({
                   <Button variant="secondary" onClick={() => setDialog({ kind: "plazo", node: openNode })}>
                     Cambiar plazos
                   </Button>
-                  <Button variant="secondary" onClick={() => setDialog({ kind: "correr", node: openNode })}>
+                  <Button variant="ghost" onClick={() => setDialog({ kind: "correr", node: openNode })}>
                     Correr días
                   </Button>
                 </>

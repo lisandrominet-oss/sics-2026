@@ -64,7 +64,7 @@ export default function SicObraItem({
         <div className="mt-3 space-y-4">
           <ObraItemPicker projectId={projectId} value={value} onChange={setValue} />
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" onClick={() => setOpen(false)} disabled={saving}>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={saving}>
               Cancelar
             </Button>
             <Button onClick={save} loading={saving} disabled={value === nodeId}>
