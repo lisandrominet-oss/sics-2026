@@ -1,6 +1,6 @@
 "use client";
 
-import { inputClass, eyebrowClass, numClass } from "@/lib/ui";
+import { inputClass, inputCompactClass, eyebrowClass, numClass } from "@/lib/ui";
 import { cn } from "@/lib/cn";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -9,6 +9,7 @@ import Modal from "@/components/ui/Modal";
 import Menu, { type MenuItem } from "@/components/ui/Menu";
 import Avance from "@/components/ui/Avance";
 import StatusBadge from "@/components/StatusBadge";
+import Badge from "@/components/ui/Badge";
 import {
   IconBan,
   IconCheck,
@@ -48,7 +49,28 @@ type SicFile = {
   file_type: SicFileType;
   storage_path: string;
   file_name: string;
+  // OC a la que pertenece (orden de compra, remito o factura de un proveedor).
+  order_id?: string | null;
 };
+
+/** Orden de compra de la SIC: una por proveedor. El monto llega null si el usuario no puede verlo. */
+export type SicOrder = {
+  id: string;
+  position: number;
+  providerId: string | null;
+  // Nombre del proveedor: null si el usuario no puede verlo (operativo) o si la OC es anterior a este cambio.
+  providerName: string | null;
+  poNumber: string | null;
+  status: "pendiente" | "emitida" | "recibida" | "anulada";
+  isService: boolean;
+  amount: number | null;
+  approvedAmount: number | null;
+};
+
+/** Rótulo de una OC: el proveedor si se puede ver; si no, "OC 1", "OC 2". */
+export function orderLabel(o: Pick<SicOrder, "providerName" | "position">) {
+  return o.providerName ?? `OC ${o.position}`;
+}
 
 type EditItem = {
   id: string;
@@ -65,6 +87,8 @@ type EditItem = {
   reviewNote: string | null;
   requiresQualityCert: boolean;
   certFiles: SicFile[];
+  // OC (proveedor) a la que se adjudicó el artículo.
+  orderId: string | null;
 };
 
 type EditData = {
@@ -102,6 +126,8 @@ export default function SicActions({
   isService,
   currentAccountProviders,
   allProviders,
+  orders,
+  gerenciaThreshold,
 }: {
   sicId: string;
   status: SicStatus;
@@ -122,6 +148,9 @@ export default function SicActions({
   isService: boolean;
   currentAccountProviders: { id: string; name: string }[];
   allProviders: { id: string; name: string }[];
+  orders: SicOrder[];
+  // Tope en ARS a partir del cual la SIC pasa a Gerencia (null si el usuario no lo puede leer).
+  gerenciaThreshold: number | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -132,9 +161,6 @@ export default function SicActions({
   const [dialog, setDialog] = useState<null | "faltante" | "anular">(null);
   const confirm = useConfirm();
   const confirming = useRef(false);
-  const [finalAmount, setFinalAmount] = useState("");
-  const [poNumber, setPoNumber] = useState("");
-  const [poIsService, setPoIsService] = useState(false);
   const [ccProviderId, setCcProviderId] = useState("");
   const [directAmount, setDirectAmount] = useState("");
   const [directProviderId, setDirectProviderId] = useState("");
@@ -146,7 +172,7 @@ export default function SicActions({
   const isDirect = purchaseType === "directa";
   const isCompras = ["compras", "admin"].includes(role);
 
-  async function uploadFile(file: File, fileType: SicFileType, itemId?: string) {
+  async function uploadFile(file: File, fileType: SicFileType, itemId?: string, orderId?: string) {
     const supabase = createClient();
     const path = `${sicId}/${fileType}/${Date.now()}-${sanitizeFileName(file.name)}`;
     const { error: upErr } = await supabase.storage
@@ -159,16 +185,17 @@ export default function SicActions({
       p_storage_path: path,
       p_file_name: file.name,
       ...(itemId ? { p_item_id: itemId } : {}),
+      ...(orderId ? { p_order_id: orderId } : {}),
     });
     if (rpcErr) throw rpcErr;
   }
 
   // Varios archivos (arrastrados juntos o elegidos juntos): se suben en fila dentro de una sola acción.
-  async function uploadFiles(files: File[], fileType: SicFileType, itemId?: string) {
+  async function uploadFiles(files: File[], fileType: SicFileType, itemId?: string, orderId?: string) {
     let done = 0;
     for (const f of files) {
       try {
-        await uploadFile(f, fileType, itemId);
+        await uploadFile(f, fileType, itemId, orderId);
         done += 1;
       } catch (e) {
         if (done > 0) router.refresh();
@@ -431,34 +458,24 @@ export default function SicActions({
             onDelete={(f) => run(() => deleteFile(f))}
           />
         </div>
-        <label className="mt-4 block text-[13px] text-slate-500" htmlFor="sic-monto-final">
-          Monto final <span className="text-red-600">*</span>
-        </label>
-        <input
-          id="sic-monto-final"
-          type="number"
-          step="0.01"
-          value={finalAmount}
-          onChange={(e) => setFinalAmount(e.target.value)}
-          className={inputClass}
+        <AdjudicacionEditor
+          items={editData.items}
+          orders={orders}
+          providers={allProviders}
+          currency={currency}
+          gerenciaThreshold={gerenciaThreshold}
+          noteField={NoteBox}
+          loading={loading}
+          onSubmit={(payload) =>
+            run(() =>
+              supabase.rpc("submit_quotes", {
+                p_sic_id: sicId,
+                p_orders: payload,
+                p_note: note || undefined,
+              })
+            )
+          }
         />
-        {NoteBox}
-        <div className="mt-3">
-          <Btn
-            onClick={() =>
-              run(() =>
-                supabase.rpc("submit_quotes", {
-                  p_sic_id: sicId,
-                  p_final_amount: Number(finalAmount),
-                  p_note: note || null,
-                })
-              )
-            }
-            loading={loading} disabled={!finalAmount}
-          >
-            Enviar a validación técnica
-          </Btn>
-        </div>
         {CurrentAccountBlock}
         {DirectBlock}
       </ActionCard>
@@ -497,69 +514,71 @@ export default function SicActions({
     );
   }
 
-  if (status === "aprobada" && ["compras", "admin"].includes(role)) {
-    return (
-      <ActionCard title="Orden de compra" icon={<IconReceipt className="h-4 w-4" />}>
-        <FileRow
-          disabled={loading}
-          label="Archivo"
-          file={findFile("orden_compra")}
-          onUpload={(f) => run(() => uploadFile(f, "orden_compra").then(() => ({ error: null })))}
-          onDelete={(f) => run(() => deleteFile(f))}
-        />
-        <input
-          value={poNumber}
-          onChange={(e) => setPoNumber(e.target.value)}
-          placeholder="N° de orden"
-          aria-label="Número de orden de compra"
-          className={inputClass}
-        />
-        <div className="mt-3 flex items-center gap-2">
-          <label className="flex items-start gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={poIsService}
-              onChange={(e) => setPoIsService(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+  // OC por proveedor. Las que faltan emitir se muestran en "aprobada" y también con la SIC ya emitida (se emiten de a una).
+  const multiOrder = orders.filter((o) => o.status !== "anulada").length > 1;
+  const pendingOrders = orders.filter((o) => o.status === "pendiente");
+  const IssueBlock =
+    isCompras && (status === "aprobada" || status === "orden_emitida") && pendingOrders.length > 0 ? (
+      <ActionCard
+        title={pendingOrders.length > 1 ? "Órdenes de compra" : "Orden de compra"}
+        icon={<IconReceipt className="h-4 w-4" />}
+      >
+        <div className="space-y-3">
+          {pendingOrders.map((o) => (
+            <IssueOrderRow
+              key={o.id}
+              order={o}
+              multi={multiOrder}
+              providerRequired={!isDirect}
+              currency={currency}
+              itemCount={editData.items.filter((it) => it.orderId === o.id).length}
+              providers={allProviders}
+              takenProviderIds={orders.filter((x) => x.id !== o.id && x.providerId).map((x) => x.providerId!)}
+              file={existingFiles.find((f) => f.file_type === "orden_compra" && f.order_id === o.id)}
+              disabled={loading}
+              loading={loading}
+              onUpload={(f) => run(() => uploadFile(f, "orden_compra", undefined, o.id).then(() => ({ error: null })))}
+              onDelete={(f) => run(() => deleteFile(f))}
+              onIssue={({ poNumber, isService: service, providerId }) =>
+                run(() =>
+                  supabase.rpc("issue_order", {
+                    p_order_id: o.id,
+                    p_po_number: poNumber || undefined,
+                    p_is_service: service,
+                    ...(providerId ? { p_provider_id: providerId } : {}),
+                    p_note: note || undefined,
+                  })
+                )
+              }
             />
-            <span>Es un servicio</span>
-          </label>
-          <InfoTip>No pasa por Pañol: lo recibe Compras.</InfoTip>
+          ))}
         </div>
         {NoteBox}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Btn
-            onClick={() =>
-              run(() =>
-                supabase.rpc("issue_po", {
-                  p_sic_id: sicId,
-                  p_po_number: poNumber || null,
-                  p_note: note || null,
-                  p_is_service: poIsService,
-                })
-              )
-            }
-            loading={loading}
-          >
-            Emitir orden de compra
-          </Btn>
-          {(isCurrentAccount || isDirect) && (
+        {status === "aprobada" && (isCurrentAccount || isDirect) && (
+          <div className="mt-3">
             <Btn
               variant="warning"
-              onClick={() => run(() => supabase.rpc("revert_sic_to_normal", { p_sic_id: sicId, p_note: note || null }))}
+              onClick={() => run(() => supabase.rpc("revert_sic_to_normal", { p_sic_id: sicId, p_note: note || undefined }))}
               loading={loading}
             >
               Volver a compra normal
             </Btn>
-          )}
-        </div>
+          </div>
+        )}
       </ActionCard>
-    );
+    ) : null;
+
+  if (status === "aprobada" && isCompras) {
+    return IssueBlock;
   }
 
   // Pañol recibe la mercadería; Compras puede recibir cualquier compra y es quien recibe los servicios.
-  if (status === "orden_emitida" && (role === "compras" || role === "admin" || (role === "panol" && !isService))) {
-    return (
+  // Cada OC emitida se recibe por separado (su remito y sus artículos).
+  if (status === "orden_emitida" && (role === "compras" || role === "admin" || role === "panol")) {
+    const toReceive = orders.filter((o) => o.status === "emitida" && (isCompras || !o.isService));
+    const legacy = orders.length === 0;
+    if (legacy && role === "panol" && isService) return null;
+    const receptions = legacy ? (
       <RecepcionEditor
         key={editData.items.map((it) => remainingQty(it)).join(",")}
         sicId={sicId}
@@ -574,35 +593,95 @@ export default function SicActions({
         onDeleteFile={(f) => run(() => deleteFile(f))}
         onDone={() => { notify.success("Recepción registrada"); router.refresh(); }}
       />
+    ) : (
+      toReceive.map((o) => {
+        const orderItems = editData.items.filter((it) => it.orderId === o.id);
+        const ofOrder = (f: SicFile) => f.order_id === o.id || (!f.order_id && !multiOrder);
+        return (
+          <RecepcionEditor
+            key={`${o.id}-${orderItems.map((it) => remainingQty(it)).join(",")}`}
+            sicId={sicId}
+            orderId={o.id}
+            title={multiOrder ? orderLabel(o) : undefined}
+            items={orderItems}
+            isService={o.isService}
+            showAudience={isCompras}
+            remitoFiles={existingFiles.filter((f) => f.file_type === "remito" && ofOrder(f))}
+            onUploadRemito={(fs) => run(() => uploadFiles(fs, "remito", undefined, o.id))}
+            filesDisabled={loading}
+            facturaFiles={isCompras ? existingFiles.filter((f) => f.file_type === "factura" && ofOrder(f)) : undefined}
+            onUploadFactura={(fs) => run(() => uploadFiles(fs, "factura", undefined, o.id))}
+            onDeleteFile={(f) => run(() => deleteFile(f))}
+            onDone={() => { notify.success("Recepción registrada"); router.refresh(); }}
+          />
+        );
+      })
+    );
+    if (!IssueBlock && Array.isArray(receptions) && receptions.length === 0) return null;
+    return (
+      <div className="space-y-6 [&>*+*]:border-t [&>*+*]:border-slate-100 [&>*+*]:pt-6">
+        {IssueBlock}
+        {receptions}
+      </div>
     );
   }
 
   if (status === "recibida" && ["compras", "admin"].includes(role)) {
+    // Una factura por cada OC de la que llegó algo (cuenta corriente no la exige: se carga el monto).
+    const billable = orders.filter(
+      (o) => o.status !== "anulada" && editData.items.some((it) => it.orderId === o.id && it.receivedQuantity > 0)
+    );
+    const facturasOf = (o: SicOrder) =>
+      existingFiles.filter((f) => f.file_type === "factura" && (f.order_id === o.id || (!f.order_id && !multiOrder)));
+    const missingFactura = billable.find((o) => facturasOf(o).length === 0);
     const closeBlocker = isCurrentAccount
       ? savedAmount === null
         ? "Falta cargar el monto"
         : null
-      : !hasFactura
-        ? "Falta la factura"
-        : null;
+      : orders.length === 0
+        ? !hasFactura
+          ? "Falta la factura"
+          : null
+        : missingFactura
+          ? multiOrder
+            ? `Falta la factura de ${orderLabel(missingFactura)}`
+            : "Falta la factura"
+          : null;
     return (
       <ActionCard title="Cierre" icon={<IconReceipt className="h-4 w-4" />}>
-        <MultiFileRow
-          disabled={loading}
-          label="Factura"
-          required={!isCurrentAccount}
-          files={existingFiles.filter((f) => f.file_type === "factura")}
-          onUpload={(fs) => run(() => uploadFiles(fs, "factura"))}
-          onDelete={(f) => run(() => deleteFile(f))}
-          error={closeTried && !isCurrentAccount && !hasFactura ? "Falta la factura" : undefined}
-        />
+        {orders.length === 0 ? (
+          <MultiFileRow
+            disabled={loading}
+            label="Factura"
+            required={!isCurrentAccount}
+            files={existingFiles.filter((f) => f.file_type === "factura")}
+            onUpload={(fs) => run(() => uploadFiles(fs, "factura"))}
+            onDelete={(f) => run(() => deleteFile(f))}
+            error={closeTried && !isCurrentAccount && !hasFactura ? "Falta la factura" : undefined}
+          />
+        ) : (
+          <div className="space-y-1.5">
+            {billable.map((o) => (
+              <MultiFileRow
+                key={o.id}
+                disabled={loading}
+                label={multiOrder ? `Factura · ${orderLabel(o)}` : "Factura"}
+                required={!isCurrentAccount}
+                files={facturasOf(o)}
+                onUpload={(fs) => run(() => uploadFiles(fs, "factura", undefined, o.id))}
+                onDelete={(f) => run(() => deleteFile(f))}
+                error={closeTried && !isCurrentAccount && facturasOf(o).length === 0 ? "Falta la factura" : undefined}
+              />
+            ))}
+          </div>
+        )}
         {NoteBox}
         <div className="mt-3">
           <Btn
             onClick={() => {
               setCloseTried(true);
               if (closeBlocker) return;
-              run(() => supabase.rpc("close_sic", { p_sic_id: sicId, p_note: note || null }));
+              run(() => supabase.rpc("close_sic", { p_sic_id: sicId, p_note: note || undefined }));
             }}
             loading={loading}
           >
@@ -722,6 +801,7 @@ export default function SicActions({
           onClose={() => setDialog(null)}
           sicId={sicId}
           items={editData.items}
+          orders={orders}
           savedAmount={savedAmount}
           currency={currency}
           onDone={(withChild) => {
@@ -809,6 +889,7 @@ function ShortfallModal({
   onClose,
   sicId,
   items,
+  orders,
   savedAmount,
   currency,
   onDone,
@@ -817,12 +898,15 @@ function ShortfallModal({
   onClose: () => void;
   sicId: string;
   items: EditItem[];
+  orders: SicOrder[];
   savedAmount: number | null;
   currency: "ARS" | "USD";
   onDone: (withChild: boolean) => void;
 }) {
   const [missing, setMissing] = useState<Record<string, string>>({});
   const [amount, setAmount] = useState("");
+  // Con montos por OC, el nuevo monto se carga en cada OC que tiene faltante.
+  const [orderAmounts, setOrderAmounts] = useState<Record<string, string>>({});
   const [createChild, setCreateChild] = useState(true);
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
@@ -835,8 +919,22 @@ function ShortfallModal({
     .filter((r) => r.missing_quantity > 0);
   const overPending = pending.some((it) => Number(missing[it.id] || 0) > remainingQty(it));
   const amountNum = Number(amount);
-  const needsAmount = savedAmount !== null;
-  const amountOk = !needsAmount || (amount !== "" && amountNum > 0 && amountNum <= savedAmount);
+  const byOrder = orders.some((o) => o.amount !== null);
+  const multiOrder = orders.filter((o) => o.status !== "anulada").length > 1;
+  const affectedOrders = byOrder
+    ? orders.filter((o) => o.amount !== null && rows.some((r) => items.find((it) => it.id === r.item_id)?.orderId === o.id))
+    : [];
+  const orderAmountOk = (o: SicOrder) => {
+    const v = orderAmounts[o.id] ?? "";
+    return v !== "" && Number(v) > 0 && Number(v) <= (o.amount ?? 0);
+  };
+  const needsAmount = savedAmount !== null && !byOrder;
+  const amountOk = byOrder
+    ? affectedOrders.every(orderAmountOk)
+    : !needsAmount || (amount !== "" && amountNum > 0 && amountNum <= (savedAmount ?? 0));
+  const newTotal = byOrder
+    ? orders.reduce((acc, o) => acc + (affectedOrders.includes(o) ? Number(orderAmounts[o.id] || 0) : o.amount ?? 0), 0)
+    : amountNum;
   const total = rows.reduce((acc, r) => acc + r.missing_quantity, 0);
 
   const qtyError = overPending ? "Hay más de lo pendiente" : tried && rows.length === 0 ? "Cargá cuánto no llega" : undefined;
@@ -850,6 +948,7 @@ function ShortfallModal({
   function reset() {
     setMissing({});
     setAmount("");
+    setOrderAmounts({});
     setCreateChild(true);
     setNote("");
     setTried(false);
@@ -870,6 +969,9 @@ function ShortfallModal({
       p_sic_id: sicId,
       p_items: rows,
       ...(needsAmount ? { p_new_amount: amountNum } : {}),
+      ...(byOrder && affectedOrders.length > 0
+        ? { p_order_amounts: affectedOrders.map((o) => ({ order_id: o.id, amount: Number(orderAmounts[o.id]) })) }
+        : {}),
       p_create_child: createChild,
       p_note: note.trim() || undefined,
     });
@@ -942,6 +1044,36 @@ function ShortfallModal({
         </>
       )}
 
+      {affectedOrders.map((o) => {
+        const v = orderAmounts[o.id] ?? "";
+        const err =
+          (tried || v !== "") && !orderAmountOk(o)
+            ? v === "" || Number(v) <= 0
+              ? "Falta el monto"
+              : `No puede superar ${formatAmount(o.amount, currency)}`
+            : undefined;
+        return (
+          <div key={o.id}>
+            <label className="mt-5 block text-[13px] text-slate-500" htmlFor={`faltante-monto-${o.id}`}>
+              Nuevo monto{multiOrder ? ` · ${orderLabel(o)}` : ""} <span className="text-red-600">*</span>
+            </label>
+            <input
+              id={`faltante-monto-${o.id}`}
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0"
+              max={o.amount ?? undefined}
+              value={v}
+              onChange={(e) => setOrderAmounts({ ...orderAmounts, [o.id]: e.target.value })}
+              placeholder={formatAmount(o.amount, currency)}
+              className={cn(inputClass, err && "border-red-400")}
+            />
+            {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+          </div>
+        );
+      })}
+
       <label className="mt-4 flex min-h-11 items-center gap-2.5 text-sm text-slate-800 sm:min-h-0">
         <input
           type="checkbox"
@@ -958,7 +1090,7 @@ function ShortfallModal({
       {total > 0 && !overPending && (
         <p className={`${numClass} mt-4 text-xs text-slate-500`}>
           {plural(total, "unidad", "unidades")} menos
-          {needsAmount && amountOk ? ` · ${formatAmount(amountNum, currency)}` : ""}
+          {(needsAmount || affectedOrders.length > 0) && amountOk ? ` · ${formatAmount(newTotal, currency)}` : ""}
           {createChild ? " · SIC nueva" : ""}
         </p>
       )}
@@ -975,8 +1107,339 @@ function ShortfallModal({
   );
 }
 
+type OrderPayload = { provider_id: string; amount: number; item_ids: string[] };
+type OrderDraft = { key: string; providerId: string; amount: string };
+
+// Adjudicación por proveedor (Compras, en cotización): una OC por proveedor con su monto y sus artículos.
+// Arranca con una sola OC con todo asignado: una SIC de un proveedor sigue siendo un solo paso.
+// El tope de Gerencia se mide sobre el total de la SIC, como en la base.
+function AdjudicacionEditor({
+  items,
+  orders,
+  providers,
+  currency,
+  gerenciaThreshold,
+  noteField,
+  loading,
+  onSubmit,
+}: {
+  items: EditItem[];
+  orders: SicOrder[];
+  providers: { id: string; name: string }[];
+  currency: "ARS" | "USD";
+  gerenciaThreshold: number | null;
+  noteField: React.ReactNode;
+  loading: boolean;
+  onSubmit: (orders: OrderPayload[]) => void;
+}) {
+  // Si la validación técnica la devolvió, se retoma lo que Compras ya había cargado.
+  const pending = orders.filter((o) => o.status === "pendiente").sort((a, b) => a.position - b.position);
+  const [drafts, setDrafts] = useState<OrderDraft[]>(() =>
+    pending.length > 0
+      ? pending.map((o) => ({ key: o.id, providerId: o.providerId ?? "", amount: o.amount !== null ? String(o.amount) : "" }))
+      : [{ key: "oc-1", providerId: "", amount: "" }]
+  );
+  const [assign, setAssign] = useState<Record<string, string>>(() =>
+    Object.fromEntries(items.filter((it) => it.orderId).map((it) => [it.id, it.orderId as string]))
+  );
+  const [selected, setSelected] = useState<string[]>([]);
+  const [tried, setTried] = useState(false);
+  const nextKey = useRef(drafts.length + 1);
+
+  const multi = drafts.length > 1;
+  // Un artículo sin asignar (o asignado a una OC quitada) queda en la primera.
+  const keyOf = (itemId: string) => (drafts.some((d) => d.key === assign[itemId]) ? assign[itemId] : drafts[0].key);
+  const itemsOf = (key: string) => items.filter((it) => keyOf(it.id) === key);
+  const draftLabel = (d: OrderDraft, i: number) => providers.find((p) => p.id === d.providerId)?.name ?? `Proveedor ${i + 1}`;
+  const repeated = (d: OrderDraft) => d.providerId !== "" && drafts.filter((x) => x.providerId === d.providerId).length > 1;
+  const errorsOf = (d: OrderDraft) => ({
+    provider: !d.providerId ? "Elegí el proveedor" : repeated(d) ? "Proveedor repetido" : undefined,
+    amount: !(Number(d.amount) > 0) ? "Falta el monto" : undefined,
+    items: multi && itemsOf(d.key).length === 0 ? "Asigná al menos un artículo" : undefined,
+  });
+  const valid = items.length > 0 && drafts.every((d) => Object.values(errorsOf(d)).every((e) => !e));
+  const total = drafts.reduce((acc, d) => acc + (Number(d.amount) > 0 ? Number(d.amount) : 0), 0);
+  const goesToGerencia = currency === "USD" || (gerenciaThreshold !== null && total > gerenciaThreshold);
+
+  function update(key: string, patch: Partial<OrderDraft>) {
+    setDrafts(drafts.map((d) => (d.key === key ? { ...d, ...patch } : d)));
+  }
+  function addDraft() {
+    nextKey.current += 1;
+    setDrafts([...drafts, { key: `oc-${nextKey.current}`, providerId: "", amount: "" }]);
+  }
+  function removeDraft(key: string) {
+    setDrafts(drafts.filter((d) => d.key !== key));
+  }
+  function assignSelected(key: string) {
+    setAssign({ ...assign, ...Object.fromEntries(selected.map((id) => [id, key])) });
+    setSelected([]);
+  }
+  function submit() {
+    setTried(true);
+    if (!valid) return;
+    onSubmit(
+      drafts.map((d) => ({ provider_id: d.providerId, amount: Number(d.amount), item_ids: itemsOf(d.key).map((it) => it.id) }))
+    );
+  }
+
+  const allSelected = selected.length === items.length && items.length > 0;
+  const rowSelectClass = cn(inputCompactClass, "min-h-11 w-36 shrink-0 bg-surface sm:min-h-8");
+
+  return (
+    <div className="mt-4">
+      <p className={eyebrowClass}>
+        {multi ? "Proveedores" : "Proveedor"} <span className="text-red-600">*</span>
+      </p>
+      <div className="mt-1.5 space-y-2">
+        {drafts.map((d, i) => {
+          const e = errorsOf(d);
+          const providerError = (tried || repeated(d)) && e.provider;
+          return (
+            <div key={d.key} className={cn(multi && "rounded-lg border border-slate-200 p-3")}>
+              {multi && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`${numClass} text-xs text-slate-500`}>
+                    OC {i + 1} · {plural(itemsOf(d.key).length, "artículo", "artículos")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeDraft(d.key)}
+                    aria-label={`Quitar OC ${i + 1}`}
+                    className="press -my-1 inline-flex h-11 w-11 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-900 sm:h-7 sm:w-7"
+                  >
+                    <IconX className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              <select
+                value={d.providerId}
+                onChange={(ev) => update(d.key, { providerId: ev.target.value })}
+                aria-label={multi ? `Proveedor de la OC ${i + 1}` : "Proveedor"}
+                className={cn(inputClass, "bg-surface", providerError && "border-red-400")}
+              >
+                <option value="">Proveedor…</option>
+                {providers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              {providerError && <p className="mt-1 text-xs text-red-600">{e.provider}</p>}
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0"
+                value={d.amount}
+                onChange={(ev) => update(d.key, { amount: ev.target.value })}
+                placeholder={`Monto ${currency} *`}
+                aria-label={multi ? `Monto de la OC ${i + 1}, en ${currency}` : `Monto final, en ${currency}`}
+                className={cn(inputClass, numClass, tried && e.amount && "border-red-400")}
+              />
+              {tried && e.amount && <p className="mt-1 text-xs text-red-600">{e.amount}</p>}
+              {tried && e.items && <p className="mt-1 text-xs text-red-600">{e.items}</p>}
+            </div>
+          );
+        })}
+      </div>
+      <Button variant="link" size="sm" className="mt-2" onClick={addDraft}>
+        + Agregar proveedor
+      </Button>
+
+      {multi && (
+        <div className="mt-4">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 sm:min-h-8">
+            <label className="flex items-center gap-2 text-[13px] text-slate-500">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={(ev) => setSelected(ev.target.checked ? items.map((it) => it.id) : [])}
+                className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+              />
+              Artículos
+            </label>
+            {selected.length > 0 && (
+              <select
+                value=""
+                onChange={(ev) => ev.target.value && assignSelected(ev.target.value)}
+                aria-label="Asignar los artículos marcados a un proveedor"
+                className={rowSelectClass}
+              >
+                <option value="">Asignar {selected.length} a…</option>
+                {drafts.map((d, i) => (
+                  <option key={d.key} value={d.key}>
+                    {draftLabel(d, i)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <ul className="mt-1 divide-y divide-slate-100">
+            {items.map((it) => (
+              <li key={it.id} className="flex items-center gap-2 py-1.5">
+                <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 sm:min-h-0">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(it.id)}
+                    onChange={(ev) =>
+                      setSelected(ev.target.checked ? [...selected, it.id] : selected.filter((x) => x !== it.id))
+                    }
+                    className="h-4 w-4 shrink-0 rounded border-slate-300 accent-slate-900"
+                  />
+                  <span className="min-w-0 text-xs text-slate-800 [overflow-wrap:anywhere]">
+                    {it.description} <span className={`${numClass} text-slate-400`}>· {it.quantity}</span>
+                  </span>
+                </label>
+                <select
+                  value={keyOf(it.id)}
+                  onChange={(ev) => setAssign({ ...assign, [it.id]: ev.target.value })}
+                  aria-label={`Proveedor de ${it.description}`}
+                  className={rowSelectClass}
+                >
+                  {drafts.map((d, i) => (
+                    <option key={d.key} value={d.key}>
+                      {draftLabel(d, i)}
+                    </option>
+                  ))}
+                </select>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+        <span className="text-[13px] text-slate-500">{multi ? "Total de la SIC" : "Total"}</span>
+        <span className="flex items-center gap-2">
+          {goesToGerencia && total > 0 && (
+            <Badge tone="neutral" size="sm">
+              Pasa a Gerencia
+            </Badge>
+          )}
+          <span className={`${numClass} text-base font-medium text-slate-900`}>{formatAmount(total, currency)}</span>
+        </span>
+      </div>
+      {noteField}
+      <div className="mt-3">
+        <Btn onClick={submit} loading={loading}>
+          Enviar a validación técnica
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
+// Una OC por emitir: número, archivo y si es un servicio. Con varias OC, cada una se emite cuando Compras la tiene.
+function IssueOrderRow({
+  order,
+  multi,
+  providerRequired,
+  currency,
+  itemCount,
+  providers,
+  takenProviderIds,
+  file,
+  disabled,
+  loading,
+  onUpload,
+  onDelete,
+  onIssue,
+}: {
+  order: SicOrder;
+  multi: boolean;
+  // En compra directa el proveedor es opcional.
+  providerRequired: boolean;
+  currency: "ARS" | "USD";
+  itemCount: number;
+  providers: { id: string; name: string }[];
+  takenProviderIds: string[];
+  file?: SicFile;
+  disabled: boolean;
+  loading: boolean;
+  onUpload: (file: File) => void;
+  onDelete: (file: SicFile) => void;
+  onIssue: (data: { poNumber: string; isService: boolean; providerId: string | null }) => void;
+}) {
+  const [poNumber, setPoNumber] = useState(order.poNumber ?? "");
+  const [isService, setIsService] = useState(order.isService);
+  const [providerId, setProviderId] = useState("");
+  const [tried, setTried] = useState(false);
+  // OC sin proveedor: anteriores a las OC por proveedor, o compra directa sin proveedor. Se completa al emitir.
+  const needsProvider = !order.providerId;
+  const providerError = tried && needsProvider && providerRequired && !providerId ? "Elegí el proveedor" : undefined;
+
+  return (
+    <div className={cn(multi && "rounded-lg border border-slate-200 p-3")}>
+      {multi && (
+        <div className="mb-1 flex items-baseline justify-between gap-2">
+          <span className="min-w-0 text-sm font-medium text-slate-900 [overflow-wrap:anywhere]">{orderLabel(order)}</span>
+          <span className={`${numClass} shrink-0 text-xs text-slate-500`}>
+            {plural(itemCount, "artículo", "artículos")}
+            {order.amount !== null ? ` · ${formatAmount(order.amount, currency)}` : ""}
+          </span>
+        </div>
+      )}
+      {needsProvider && (
+        <>
+          <select
+            value={providerId}
+            onChange={(e) => setProviderId(e.target.value)}
+            aria-label="Proveedor de la orden de compra"
+            className={cn(inputClass, "mb-2 bg-surface", providerError && "border-red-400")}
+          >
+            <option value="">{providerRequired ? "Proveedor… *" : "Proveedor (opcional)"}</option>
+            {providers
+              .filter((p) => !takenProviderIds.includes(p.id))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+          {providerError && <p className="-mt-1 mb-2 text-xs text-red-600">{providerError}</p>}
+        </>
+      )}
+      <FileRow disabled={disabled} label="Archivo" file={file} onUpload={onUpload} onDelete={onDelete} />
+      <input
+        value={poNumber}
+        onChange={(e) => setPoNumber(e.target.value)}
+        placeholder="N° de orden"
+        aria-label={multi ? `Número de la OC de ${orderLabel(order)}` : "Número de orden de compra"}
+        className={inputClass}
+      />
+      <div className="mt-3 flex items-center gap-2">
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={isService}
+            onChange={(e) => setIsService(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+          />
+          <span>Es un servicio</span>
+        </label>
+        <InfoTip>No pasa por Pañol: lo recibe Compras.</InfoTip>
+      </div>
+      <div className="mt-3">
+        <Btn
+          onClick={() => {
+            setTried(true);
+            if (needsProvider && providerRequired && !providerId) return;
+            onIssue({ poNumber: poNumber.trim(), isService, providerId: needsProvider && providerId ? providerId : null });
+          }}
+          loading={loading}
+        >
+          {multi ? "Emitir esta OC" : "Emitir orden de compra"}
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
 function RecepcionEditor({
   sicId,
+  orderId,
+  title,
   items,
   isService,
   showAudience,
@@ -989,6 +1452,10 @@ function RecepcionEditor({
   onDone,
 }: {
   sicId: string;
+  // OC que se recibe (cada proveedor entrega por separado). Sin OC: la SIC entera (datos anteriores).
+  orderId?: string;
+  // Proveedor, cuando la SIC tiene varias OC.
+  title?: string;
   items: EditItem[];
   isService: boolean;
   showAudience: boolean;
@@ -1030,7 +1497,8 @@ function RecepcionEditor({
     const { error } = await supabase.rpc("record_delivery", {
       p_sic_id: sicId,
       p_deliveries: deliveries,
-      p_note: note || null,
+      p_note: note || undefined,
+      ...(orderId ? { p_order_id: orderId } : {}),
     });
     setLoading(false);
     if (error) {
@@ -1041,7 +1509,10 @@ function RecepcionEditor({
   }
 
   return (
-    <ActionCard title={isService ? "Recepción del servicio" : "Recepción"} icon={<IconTruck className="h-4 w-4" />}>
+    <ActionCard
+      title={`${isService ? "Recepción del servicio" : "Recepción"}${title ? ` · ${title}` : ""}`}
+      icon={<IconTruck className="h-4 w-4" />}
+    >
       {!isService && (
         <>
           <table className="w-full text-xs">

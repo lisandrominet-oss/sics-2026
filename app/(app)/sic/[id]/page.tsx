@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import SicActions from "@/components/SicActions";
+import SicActions, { orderLabel, type SicOrder } from "@/components/SicActions";
 import FilePreview from "@/components/FilePreview";
 import ExportSicButton from "@/components/ExportSicButton";
 import { IconFileText, IconReceipt } from "@/components/icons";
@@ -35,6 +35,14 @@ import SicObraItem from "@/components/obras/SicObraItem";
 import { hasModule } from "@/lib/modules";
 
 export const dynamic = "force-dynamic";
+
+// Estado de cada OC: pendiente (sin emitir), emitida (esperando entrega), recibida y anulada (el faltante cubrió todo).
+const ORDER_STATUS: Record<SicOrder["status"], { label: string; tone: "neutral" | "info" | "success" | "muted" }> = {
+  pendiente: { label: "Sin emitir", tone: "neutral" },
+  emitida: { label: "Emitida", tone: "info" },
+  recibida: { label: "Recibida", tone: "success" },
+  anulada: { label: "Anulada", tone: "muted" },
+};
 export const revalidate = 0;
 
 // La unidad no tiene columna propia en `sic_items`: al importar se guarda al principio de las especificaciones
@@ -69,7 +77,20 @@ export default async function SicDetailPage({
   if (sicError) throw new Error(sicError.message);
   if (!sic) notFound();
 
-  const [{ data: events }, { data: files }, { data: items }, { data: projects }, { data: ccProviders }, { data: children }, { data: parentSic }, { data: finance }] = await Promise.all([
+  const [
+    { data: events },
+    { data: files },
+    { data: items },
+    { data: projects },
+    { data: ccProviders },
+    { data: children },
+    { data: parentSic },
+    { data: finance },
+    { data: orderRows },
+    { data: orderFinance },
+    { data: orderProviders },
+    { data: thresholdSetting },
+  ] = await Promise.all([
     supabase
       .from("sic_events")
       .select("*, actor:profiles(full_name)")
@@ -88,7 +109,29 @@ export default async function SicDetailPage({
     // El monto vive en sic_finance: la base solo lo entrega a Compras, Gerencia, admin, el jefe del área y,
     // mientras valida técnicamente, al solicitante. Para el resto llega null.
     supabase.from("sic_finance").select("final_amount, approved_amount").eq("sic_id", params.id).maybeSingle(),
+    // Órdenes de compra (una por proveedor). Sus montos siguen la regla de sic_finance;
+    // el nombre del proveedor lo da una función (lo ven Compras, Gerencia, el jefe del área y Pañol; el operativo no).
+    supabase.from("sic_orders").select("id, position, provider_id, po_number, status, is_service").eq("sic_id", params.id).order("position"),
+    supabase.from("sic_order_finance").select("order_id, amount, approved_amount").eq("sic_id", params.id),
+    supabase.rpc("sic_order_providers", { p_sic_id: params.id }),
+    // Tope de Gerencia: solo Compras, Gerencia y admin lo leen (aviso "Pasa a Gerencia" al adjudicar).
+    supabase.from("app_settings").select("value").eq("key", "gerencia_approval_threshold_ars").maybeSingle(),
   ]);
+  const orders: SicOrder[] = (orderRows ?? []).map((o) => {
+    const f = (orderFinance ?? []).find((x) => x.order_id === o.id);
+    return {
+      id: o.id,
+      position: o.position,
+      providerId: o.provider_id,
+      providerName: (orderProviders ?? []).find((x) => x.order_id === o.id)?.provider_name ?? null,
+      poNumber: o.po_number,
+      status: o.status as SicOrder["status"],
+      isService: o.is_service,
+      amount: f?.amount ?? null,
+      approvedAmount: f?.approved_amount ?? null,
+    };
+  });
+  const gerenciaThreshold = thresholdSetting ? Number(thresholdSetting.value) : null;
   const finalAmount = finance?.final_amount ?? null;
   // Monto aprobado original: solo existe si Compras registró un faltante del proveedor y bajó el total.
   const approvedAmount = finance?.approved_amount ?? null;
@@ -106,6 +149,12 @@ export default async function SicDetailPage({
   const provider = sic.provider as { name: string } | null;
   const activeItems = (items ?? []).filter((it) => it.review_status === "activo");
   const rejectedCount = (items ?? []).length - activeItems.length;
+  // Con varias OC, cada artículo muestra a qué proveedor se adjudicó (desde que la cotización se envía).
+  const liveOrders = orders.filter((o) => o.status !== "anulada");
+  const multiOrder = liveOrders.length > 1;
+  const showOrdersPanel = sic.status !== "cotizando" && liveOrders.length > 0 && (multiOrder || liveOrders.some((o) => o.providerName || o.poNumber));
+  const orderOf = (orderId: string | null) => orders.find((o) => o.id === orderId) ?? null;
+  const issuedCount = liveOrders.filter((o) => o.status !== "pendiente").length;
   // Columnas opcionales de la tabla de artículos: solo si algún artículo las usa.
   const showRefCol = (items ?? []).some(
     (it) => it.reference_link || filesWithUrls.some((f) => f.item_id === it.id && f.file_type === "referencia")
@@ -201,6 +250,8 @@ export default async function SicDetailPage({
     cantidad: it.quantity,
     noEntregado: it.cancelled_quantity,
     especificaciones: it.specs ?? "",
+    proveedor: orderOf(it.order_id)?.providerName ?? "",
+    oc: orderOf(it.order_id)?.poNumber ?? "",
   }));
 
   return (
@@ -271,12 +322,17 @@ export default async function SicDetailPage({
                 )}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className={eyebrowClass}>OC</p>
-              <p className={`${numClass} mt-1.5 text-base ${sic.po_number ? "font-medium text-slate-800" : "text-slate-400"}`}>
+              <p className={`${numClass} mt-1.5 text-base [overflow-wrap:anywhere] ${sic.po_number ? "font-medium text-slate-800" : "text-slate-400"}`}>
                 {sic.po_number ?? "—"}
                 {!sic.po_number && <span className="sr-only">Sin emitir</span>}
               </p>
+              {multiOrder && (
+                <p className={`${numClass} mt-0.5 text-xs text-slate-500`}>
+                  {issuedCount} de {liveOrders.length} emitidas
+                </p>
+              )}
             </div>
             {project && (projectHasPlan || obraItem) && (
               <div className="min-w-0 max-w-sm">
@@ -353,6 +409,7 @@ export default async function SicDetailPage({
                 file_type: f.file_type as SicFileType,
                 storage_path: f.storage_path,
                 file_name: f.file_name,
+                order_id: f.order_id,
               }))}
             editData={{
               subject: sic.subject,
@@ -375,6 +432,7 @@ export default async function SicDetailPage({
                   filesWithUrls.find((f) => f.item_id === it.id && f.file_type === "referencia")?.storage_path ?? null,
                 reviewNote: it.review_note,
                 requiresQualityCert: it.requires_quality_cert,
+                orderId: it.order_id,
                 certFiles: (files ?? [])
                   .filter((f) => f.item_id === it.id && f.file_type === "certificado_calidad")
                   .map((f) => ({
@@ -392,6 +450,8 @@ export default async function SicDetailPage({
             isService={sic.is_service}
             currentAccountProviders={activeProviders.filter((p) => p.has_current_account)}
             allProviders={activeProviders}
+            orders={orders}
+            gerenciaThreshold={gerenciaThreshold}
           />
         </div>
 
@@ -413,6 +473,7 @@ export default async function SicDetailPage({
                     <th scope="col" className={cn(thClass, colDividerClass)}>Artículo</th>
                     <th scope="col" className={cn(thClass, colDividerClass, "w-24")}>Unidad</th>
                     <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Cantidad</th>
+                    {multiOrder && sic.status !== "cotizando" && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Proveedor</th>}
                     {showReceivedCol && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Recibido</th>}
                     {showRefCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Referencia</th>}
                     {showCertCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Cert. de calidad</th>}
@@ -458,6 +519,11 @@ export default async function SicDetailPage({
                         >
                           {item.quantity}
                         </td>
+                        {multiOrder && sic.status !== "cotizando" && (
+                          <td className={cn(itemTd, colDividerClass, "text-slate-600 [overflow-wrap:anywhere]")}>
+                            {orderOf(item.order_id) ? orderLabel(orderOf(item.order_id)!) : empty}
+                          </td>
+                        )}
                         {showReceivedCol && (
                           <td className={cn(itemTd, colDividerClass)}>
                             {!rejected && (item.received_quantity > 0 || item.cancelled_quantity > 0) ? (
@@ -506,6 +572,65 @@ export default async function SicDetailPage({
             </div>
           </section>
 
+          {showOrdersPanel && (
+            <section className={cardClass({ padding: "none", className: "text-sm" })}>
+              <div className="flex min-h-12 items-baseline justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                <h2 className="text-[15px] font-semibold text-slate-900">Órdenes de compra</h2>
+                <span className={`${numClass} text-xs text-slate-500`}>
+                  {liveOrders.length} {liveOrders.length === 1 ? "proveedor" : "proveedores"}
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className={cn(tableClass, "min-w-[34rem]")}>
+                  <thead className={theadClass}>
+                    <tr>
+                      <th scope="col" className={thClass}>Proveedor</th>
+                      <th scope="col" className={cn(thClass, colDividerClass, "w-28")}>N° OC</th>
+                      <th scope="col" className={cn(thClass, colDividerClass, "w-28")}>Estado</th>
+                      <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Artículos</th>
+                      {showAmount && <th scope="col" className={cn(thClass, colDividerClass, "w-36 text-right")}>Monto</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((o) => {
+                      const count = activeItems.filter((it) => it.order_id === o.id).length;
+                      const anulada = o.status === "anulada";
+                      return (
+                        <tr key={o.id} className={trClass}>
+                          <td className={cn(tdClass, "[overflow-wrap:anywhere]", anulada ? "text-slate-400 line-through" : "text-slate-800")}>
+                            {orderLabel(o)}
+                            {o.isService && (
+                              <Badge tone="neutral" size="sm" className="ml-2">
+                                Servicio
+                              </Badge>
+                            )}
+                          </td>
+                          <td className={cn(tdClass, colDividerClass, numClass, o.poNumber ? "text-slate-800" : "text-slate-400")}>
+                            {o.poNumber ?? "—"}
+                          </td>
+                          <td className={cn(tdClass, colDividerClass)}>
+                            <Badge tone={ORDER_STATUS[o.status].tone} size="sm">
+                              {ORDER_STATUS[o.status].label}
+                            </Badge>
+                          </td>
+                          <td className={cn(tdClass, colDividerClass, numClass, "text-right text-slate-600")}>{count}</td>
+                          {showAmount && (
+                            <td className={cn(tdClass, colDividerClass, numClass, "text-right text-slate-800")}>
+                              {formatAmount(o.amount, sic.currency)}
+                              {o.approvedAmount !== null && o.approvedAmount !== o.amount && (
+                                <span className="block text-xs text-slate-500">Aprobado {formatAmount(o.approvedAmount, sic.currency)}</span>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
           <section className={cardClass({ padding: "none", className: "text-sm" })}>
             <h2 className="flex min-h-12 items-center border-b border-slate-200 px-4 text-[15px] font-semibold text-slate-900">Archivos</h2>
             {sicFiles.length === 0 ? (
@@ -524,7 +649,10 @@ export default async function SicDetailPage({
                     <span className="min-w-0 flex-1 truncate text-slate-800" title={f.file_name}>
                       {f.file_name}
                     </span>
-                    <span className="hidden shrink-0 text-xs text-slate-500 sm:inline">{FILE_TYPE_LABELS[f.file_type as SicFileType]}</span>
+                    <span className="hidden shrink-0 text-xs text-slate-500 sm:inline">
+                      {FILE_TYPE_LABELS[f.file_type as SicFileType]}
+                      {multiOrder && orderOf(f.order_id) ? ` · ${orderLabel(orderOf(f.order_id)!)}` : ""}
+                    </span>
                     <span className="shrink-0 text-xs">
                       <FilePreview url={f.url} fileName={f.file_name} label="Ver" />
                     </span>

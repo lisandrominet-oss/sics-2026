@@ -1986,6 +1986,7 @@ export type Database = {
           file_type: Database["public"]["Enums"]["sic_file_type"]
           id: string
           item_id: string | null
+          order_id: string | null
           sic_id: string
           storage_path: string
           uploaded_by: string | null
@@ -1996,6 +1997,7 @@ export type Database = {
           file_type: Database["public"]["Enums"]["sic_file_type"]
           id?: string
           item_id?: string | null
+          order_id?: string | null
           sic_id: string
           storage_path: string
           uploaded_by?: string | null
@@ -2006,6 +2008,7 @@ export type Database = {
           file_type?: Database["public"]["Enums"]["sic_file_type"]
           id?: string
           item_id?: string | null
+          order_id?: string | null
           sic_id?: string
           storage_path?: string
           uploaded_by?: string | null
@@ -2016,6 +2019,13 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: false
             referencedRelation: "sic_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sic_files_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "sic_orders"
             referencedColumns: ["id"]
           },
           {
@@ -2069,6 +2079,7 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          order_id: string | null
           position: number
           quantity: number
           received_quantity: number
@@ -2084,6 +2095,7 @@ export type Database = {
           created_at?: string
           description: string
           id?: string
+          order_id?: string | null
           position: number
           quantity: number
           received_quantity?: number
@@ -2099,6 +2111,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          order_id?: string | null
           position?: number
           quantity?: number
           received_quantity?: number
@@ -2111,7 +2124,104 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "sic_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "sic_orders"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sic_items_sic_id_fkey"
+            columns: ["sic_id"]
+            isOneToOne: false
+            referencedRelation: "sics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sic_order_finance: {
+        Row: {
+          amount: number | null
+          approved_amount: number | null
+          order_id: string
+          sic_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          approved_amount?: number | null
+          order_id: string
+          sic_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          approved_amount?: number | null
+          order_id?: string
+          sic_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sic_order_finance_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "sic_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sic_order_finance_sic_id_fkey"
+            columns: ["sic_id"]
+            isOneToOne: false
+            referencedRelation: "sics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sic_orders: {
+        Row: {
+          created_at: string
+          id: string
+          is_service: boolean
+          issued_at: string | null
+          po_number: string | null
+          position: number
+          provider_id: string | null
+          sic_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_service?: boolean
+          issued_at?: string | null
+          po_number?: string | null
+          position: number
+          provider_id?: string | null
+          sic_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_service?: boolean
+          issued_at?: string | null
+          po_number?: string | null
+          position?: number
+          provider_id?: string | null
+          sic_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sic_orders_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sic_orders_sic_id_fkey"
             columns: ["sic_id"]
             isOneToOne: false
             referencedRelation: "sics"
@@ -2435,6 +2545,7 @@ export type Database = {
           p_file_name: string
           p_file_type: Database["public"]["Enums"]["sic_file_type"]
           p_item_id?: string
+          p_order_id?: string
           p_sic_id: string
           p_storage_path: string
         }
@@ -2444,6 +2555,7 @@ export type Database = {
           file_type: Database["public"]["Enums"]["sic_file_type"]
           id: string
           item_id: string | null
+          order_id: string | null
           sic_id: string
           storage_path: string
           uploaded_by: string | null
@@ -2891,6 +3003,48 @@ export type Database = {
         Returns: Json
       }
       is_jefe_of_plant: { Args: { p_plant_id: string }; Returns: boolean }
+      sic_order_providers: {
+        Args: { p_sic_id: string }
+        Returns: {
+          order_id: string
+          provider_name: string
+        }[]
+      }
+      issue_order: {
+        Args: {
+          p_is_service?: boolean
+          p_note?: string
+          p_order_id: string
+          p_po_number?: string
+          p_provider_id?: string
+        }
+        Returns: {
+          code: string
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          department: string | null
+          description: string | null
+          estimated_amount: number | null
+          final_amount: number | null
+          id: string
+          is_service: boolean
+          needed_by_date: string | null
+          on_behalf_of: string | null
+          parent_sic_id: string | null
+          plant_id: string
+          po_number: string | null
+          project_id: string | null
+          project_node_id: string | null
+          provider_id: string | null
+          purchase_type: string
+          requester_id: string
+          sequence: number
+          status: Database["public"]["Enums"]["sic_status"]
+          subject: string
+          updated_at: string
+          year: number
+        }
+      }
       issue_po: {
         Args: {
           p_is_service?: boolean
@@ -3018,7 +3172,12 @@ export type Database = {
         }
       }
       record_delivery: {
-        Args: { p_deliveries: Json; p_note?: string; p_sic_id: string }
+        Args: {
+          p_deliveries: Json
+          p_note?: string
+          p_order_id?: string
+          p_sic_id: string
+        }
         Returns: {
           code: string
           created_at: string
@@ -3100,6 +3259,7 @@ export type Database = {
           p_items: Json
           p_new_amount?: number
           p_note?: string
+          p_order_amounts?: Json
           p_sic_id: string
         }
         Returns: {
@@ -3888,7 +4048,12 @@ export type Database = {
         }
       }
       submit_quotes: {
-        Args: { p_final_amount: number; p_note?: string; p_sic_id: string }
+        Args: {
+          p_final_amount?: number
+          p_note?: string
+          p_orders?: Json
+          p_sic_id: string
+        }
         Returns: {
           code: string
           created_at: string

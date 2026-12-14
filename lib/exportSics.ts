@@ -18,9 +18,13 @@ export type SicExportRow = {
   /** Unidades que el proveedor no entrega (faltante registrado por Compras). */
   noEntregado: number;
   especificaciones: string;
+  /** Proveedor al que se adjudicó el artículo (vacío si todavía no se cotizó). */
+  proveedor: string;
+  /** Número de la OC de ese proveedor. */
+  oc: string;
 };
 
-const COLUMN_WIDTHS = [16, 30, 14, 18, 30, 24, 22, 18, 14, 34, 10, 13, 32];
+const COLUMN_WIDTHS = [16, 30, 14, 18, 30, 24, 22, 18, 14, 34, 10, 13, 32, 26, 14];
 
 export async function downloadSicsXlsx(rows: SicExportRow[], filename: string) {
   // Import dinámico: la librería (~90 kB) solo se baja al exportar, no al abrir la pantalla.
@@ -39,6 +43,8 @@ export async function downloadSicsXlsx(rows: SicExportRow[], filename: string) {
     Cantidad: r.cantidad,
     "No entregado": r.noEntregado,
     Especificaciones: r.especificaciones,
+    Proveedor: r.proveedor,
+    "N° OC": r.oc,
   }));
 
   const sheet = XLSX.utils.json_to_sheet(sheetRows);

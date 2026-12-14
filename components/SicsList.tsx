@@ -90,7 +90,7 @@ export default function SicsList({
       const ids = Array.from(selected);
       const { data: items, error: itemsError } = await supabase
         .from("sic_items")
-        .select("sic_id, description, quantity, cancelled_quantity, specs")
+        .select("sic_id, description, quantity, cancelled_quantity, specs, order:sic_orders(po_number, provider:providers(name))")
         .in("sic_id", ids)
         .eq("review_status", "activo")
         .order("position", { ascending: true });
@@ -125,6 +125,8 @@ export default function SicsList({
             cantidad: it.quantity,
             noEntregado: it.cancelled_quantity,
             especificaciones: it.specs ?? "",
+            proveedor: it.order?.provider?.name ?? "",
+            oc: it.order?.po_number ?? "",
           });
         }
       }

@@ -50,12 +50,12 @@ Estados: *Pendiente* · *En curso* · *Hecha* · *Hecha (falta push)* · *Diferi
 | Tarea | AUD | Estado | Commit | Migración / versión | Verificación | Pendientes |
 |---|---|---|---|---|---|---|
 | 0.1 · Plan Pro y organización propia | AUD-01 | **Diferida (al final)** | — | — | `get_organization` → `plan: pro`; backups diarios en el panel | Org nueva `miconect` en Pro y transferir `compras-ser-ind` |
-| 0.2 · Primer respaldo externo completo | AUD-01 | Pendiente | — | — | Dump con las tablas; Storage con 57 archivos; archivo cifrado fuera de la Mac | — |
+| 0.2 · Primer respaldo externo completo | AUD-01 | **En pausa** (2026-12-04) | — | — | Esperado: `pg_restore --list` con TABLE DATA de public (67 tablas), auth, storage y supabase_migrations; Storage 57 archivos (sic-files 39, contract-files 15, remito-files 3); archivo cifrado fuera de la Mac | Hecho: herramientas instaladas (`postgresql@17`, `awscli`, `age`) y carpeta `~/respaldos-sics/2026-12-04` (vacía). Falta: resetear la contraseña de la base (ver Incidencias) y correr los dumps y el `aws s3 sync` |
 | 0.3 · Proteger previews en Vercel | AUD-03 | Pendiente | — | — | `get_project` → `ssoProtection`; previews borrados o protegidos | — |
 | 0.4 · Revisar Supabase Auth en el panel | AUD-04 | Pendiente | — | — | Anexo A de esta bitácora | Time-box e inactividad de sesión necesitan Pro |
 | 0.5 · Limpiar "Ver como" | AUD-23 | Pendiente | — | — | 0 perfiles con `acting_as_role` | — |
 | 0.6 · Reglas temporales para el equipo | — | Pendiente | — | — | — | — |
-| 0.7 · Versionar la auditoría | — | En curso | — | — | `git log -1 --stat` con `audit/00`–`06` | Push desde GitHub Desktop; confirmar antes que el repo sea privado |
+| 0.7 · Versionar la auditoría | — | Hecha (falta push) | `e6633b6` | — | `git log -1 --stat`: 7 archivos de `audit/`, nada más | Push desde GitHub Desktop; confirmar antes que el repo sea privado |
 | 1.1 · `my_role()` exige `active` | AUD-14 | Bloqueada (A) | — | — | — | — |
 | 1.2 · Revocar `anon`, default privileges, triggers y TRUNCATE | AUD-18 | Bloqueada (A) | — | — | — | — |
 | 1.3 · SELECT-only en 10 tablas | AUD-16a | Bloqueada (A) | — | — | — | — |
@@ -128,4 +128,4 @@ Se completa con lo que informe Lisandro desde el panel (el MCP no lo expone).
 
 | Fecha | Tarea | Qué falló | Qué se hizo |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-04 | 0.2 | `pg_dump`/`psql` por Session pooler (`aws-0-sa-east-1`, usuario `postgres.tzwduipcmtulcutijjxc`) rechazados dos veces con `password authentication failed`: una con la cadena completa y otra con solo la contraseña. El pooler encuentra el proyecto, así que la contraseña no es la vigente | Se frena la tarea. Propuesta: Lisandro resetea la contraseña de la base (solo letras y números) en *Project Settings → Database*. No afecta a la app: el código solo usa `NEXT_PUBLIC_SUPABASE_URL` y la clave pública |

@@ -1,10 +1,41 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { hasModule, moduleForPath } from "@/lib/modules";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
+
+// Si Supabase no responde (caída, reinicio, mantenimiento), supabase-js reintenta
+// el refresco del token con espera creciente y el middleware supera el límite de
+// Vercel (504 MIDDLEWARE_INVOCATION_TIMEOUT, pasó el 14/12/2026). Con este tope
+// cortamos antes y mostramos una página propia que no depende de Supabase.
+const OUTAGE_PATH = "/fuera-de-servicio";
+const SUPABASE_TIMEOUT_MS = 8000;
+
+class SupabaseTimeout extends Error {}
+
+function withTimeout<T>(promise: PromiseLike<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new SupabaseTimeout()), SUPABASE_TIMEOUT_MS);
+  });
+  return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(timer));
+}
+
+/** Status 0 (sin respuesta) o 5xx: el servicio está caído, no es un problema de la sesión. */
+function isOutageStatus(status: number | undefined) {
+  return !status || status >= 500;
+}
+
+function outageResponse(request: NextRequest) {
+  // Sin tocar cookies: una caída no debe cerrarle la sesión a nadie.
+  return NextResponse.rewrite(new URL(OUTAGE_PATH, request.url), {
+    status: 503,
+    headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+  });
+}
 
 // Cierre de sesión por inactividad: se guarda la marca de tiempo de la última
 // actividad en una cookie no-httpOnly (la actualiza también InactivityGuard en
@@ -13,6 +44,9 @@ const INACTIVITY_COOKIE = "sc_last_activity";
 const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
 
 export async function middleware(request: NextRequest) {
+  // La página de caída se sirve sin consultar Supabase.
+  if (request.nextUrl.pathname === OUTAGE_PATH) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -31,7 +65,16 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  let user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"];
+  try {
+    const { data, error } = await withTimeout(supabase.auth.getUser());
+    if (error && (isAuthRetryableFetchError(error) || isOutageStatus(error.status))) {
+      return outageResponse(request);
+    }
+    user = data.user;
+  } catch {
+    return outageResponse(request);
+  }
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p));
 
@@ -68,8 +111,15 @@ export async function middleware(request: NextRequest) {
   let profile: Database["public"]["Tables"]["profiles"]["Row"] | null = null;
 
   if (user) {
-    const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
-    profile = data;
+    try {
+      const { data, error, status } = await withTimeout(
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()
+      );
+      if (error && isOutageStatus(status)) return outageResponse(request);
+      profile = data;
+    } catch {
+      return outageResponse(request);
+    }
 
     const hasRole = !!profile?.role && profile.active;
 

@@ -52,7 +52,7 @@ node("T", "compras", 1960, 930, 240, 124, "¿Supera el tope?", None, None, "diam
 node("APR", "compras", 2260, 930, 150, 50, "Aprobada", None, None, "chip")
 node("G", "gerencia", 1960, 1365, 310, 104, "Decisión de Gerencia", "Gerencia", "Pendiente Gerencia", "decision")
 node("FG", "gerencia", 1560, 1365, 320, 46, "Rechazada por Gerencia", None, None, "final_neg")
-node("OC", "compras", 2530, 930, 250, 104, "Orden de compra", "Compras", "Orden emitida")
+node("OC", "compras", 2530, 930, 250, 104, "Órdenes de compra", "Una por proveedor", "Orden emitida")
 node("REC", "panol", 2640, 1590, 250, 104, "Recepción", "Pañol (bienes)", "Recibida")
 node("RECC", "compras", 2790, 1150, 180, 90, "Recepción", "Compras", "Recibida")
 node("CIE", "compras", 2810, 770, 240, 110, "Cierre", "Compras", "Cerrada")
@@ -112,10 +112,10 @@ label(2520, 1150, "Servicio o sin Pañol")
 # archivos
 tag("files", 345, 312, "Referencia por artículo (opcional)")
 tag("files", 1215, 800, "Cotizaciones y comparación (opc.)")
-tag("files", 2405, 990, "Orden de compra (opc.)")
-tag("files", 2420, 1650, "Remito o conformidad (obligatorio)")
+tag("files", 2405, 990, "OC de cada uno (opc.)")
+tag("files", 2420, 1650, "Remito por OC (obligatorio)")
 tag("files", 2665, 1200, "Remito · factura (opc.)")
-tag("files", 2500, 834, "Factura (cta. cte.: el monto)")
+tag("files", 2500, 834, "Factura por OC (cc: monto)")
 # notificaciones
 tag("notif", 345, 344, "Avisa al operativo (corrección)")
 tag("notif", 345, 520, "Avisa al jefe")
@@ -129,7 +129,7 @@ tag("notif", 2235, 1576, "Avisa a Compras al recibir")
 # reglas
 tag("rules", 1215, 990, "Monto obligatorio · proveedor opcional")
 tag("rules", 1495, 1095, "Sin cotización ni Gerencia · factura mensual")
-tag("rules", 2010, 820, "Tope de Gerencia: $500.000 (configurable)")
+tag("rules", 2010, 820, "Tope sobre el total: $500.000 (config.)")
 tag("rules", 2295, 1054, "Faltante: monto menor y SIC nueva")
 tag("rules", 345, 400, "Por artículo: observados a SIC nueva")
 tag("rules", 540, 1120, "Compras igual: observados a SIC nueva")
@@ -259,9 +259,9 @@ def render_bottom():
     o.append(f'<rect x="{vx}" y="{y}" width="980" height="296" rx="14" fill="#FFFFFF" stroke="#C9D0D6" stroke-width="1.6"/>')
     o.append(f'<text x="{vx+24}" y="{y+36}" font-size="20" font-weight="700" fill="#1B2631">Quién ve la SIC</text>')
     vis = [
-      ("Operativo", "Las de su área, sin montos. Ve cotización y monto de la suya al validarla."),
+      ("Operativo", "Las de su área, sin montos ni proveedores. Ve monto de la suya al validarla."),
       ("Jefe de área", "Todas las de su área, en cualquier estado, con montos."),
-      ("Pañol", "Solo recibe: bienes con orden emitida en adelante, sin montos ni cotizaciones."),
+      ("Pañol", "Solo recibe: bienes con OC emitida en adelante, con proveedor y sin montos."),
       ("Compras y Gerencia", "Todas las SIC de la empresa, con montos y cotizaciones."),
       ("Administrador", "Todo, además de la configuración del sistema."),
       ("Ver todas las SIC", "Permiso por persona: lee todas, con montos. Solo actúa sobre las suyas."),
