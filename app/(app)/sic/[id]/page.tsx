@@ -33,7 +33,7 @@ import { colDividerClass, eyebrowClass, numClass, tableClass, tdClass, thClass, 
 import { NO_DEADLINE_STATUSES, deadlineText } from "@/lib/plazo";
 import { RecorridoPasos, textoRecorrido } from "@/components/ui/Recorrido";
 import { recorridoDe } from "@/lib/recorrido";
-import { fetchNodePaths, type NodePath } from "@/lib/obras";
+import { nodePathFromAncestors, type NodePath } from "@/lib/obras";
 import SicObraItem from "@/components/obras/SicObraItem";
 import { hasModule } from "@/lib/modules";
 
@@ -68,32 +68,35 @@ export default async function SicDetailPage({
   const role = effectiveRole(profile)!;
 
   const supabase = createClient();
+  // Quién puede necesitar can_manage_obras (Ingeniería: área u operativo con planta). No depende de la SIC,
+  // así que va en la primera ronda; se usa abajo con la misma condición de siempre.
+  const mayManageObras = (role === "area" || role === "operativo") && !!profile.plant_id;
 
-  const { data: sic, error: sicError } = await supabase
-    .from("sics")
-    .select(
-      "*, plants(name, prefix), project:projects(id, name), provider:providers(name), requester:profiles!sics_requester_id_fkey(full_name, email, department)"
-    )
-    .eq("id", params.id)
-    .maybeSingle();
-
-  if (sicError) throw new Error(sicError.message);
-  if (!sic) notFound();
-
+  // Carga en dos rondas para no encadenar viajes a Supabase: primero todo lo que solo necesita el id de la SIC
+  // (la SIC trae además el conteo del plan de su proyecto y su ítem de obra con la ruta de ancestros);
+  // después, en paralelo, lo que depende de lo leído (URLs firmadas, SIC de origen, ancestros, catálogo).
   const [
+    { data: sic, error: sicError },
     { data: events },
     { data: files },
     { data: items },
     { data: projects },
     { data: ccProviders },
     { data: children },
-    { data: parentSic },
     { data: finance },
     { data: orderRows },
     { data: orderFinance },
     { data: orderProviders },
     { data: thresholdSetting },
+    { data: canManageObras },
   ] = await Promise.all([
+    supabase
+      .from("sics")
+      .select(
+        "*, plants(name, prefix), project:projects(id, name, project_nodes(count)), project_node:project_nodes(id, code, name, path), provider:providers(name), requester:profiles!sics_requester_id_fkey(full_name, email, department)"
+      )
+      .eq("id", params.id)
+      .maybeSingle(),
     supabase
       .from("sic_events")
       .select("*, actor:profiles(full_name)")
@@ -105,10 +108,6 @@ export default async function SicDetailPage({
     // Solo Compras/admin pueden leer proveedores; para el resto las listas llegan vacías.
     supabase.from("providers").select("id, name, has_current_account").eq("active", true).order("name"),
     supabase.from("sics").select("id, code, status").eq("parent_sic_id", params.id).order("created_at", { ascending: true }),
-    // La SIC de origen va en consulta aparte: PostgREST no resuelve el embed de una FK autorreferenciada por nombre de constraint (PGRST200).
-    sic.parent_sic_id
-      ? supabase.from("sics").select("id, code").eq("id", sic.parent_sic_id).maybeSingle()
-      : Promise.resolve({ data: null }),
     // El monto vive en sic_finance: la base solo lo entrega a Compras, Gerencia, admin, el jefe del área y,
     // mientras valida técnicamente, al solicitante. Para el resto llega null.
     supabase.from("sic_finance").select("final_amount, approved_amount").eq("sic_id", params.id).maybeSingle(),
@@ -119,7 +118,51 @@ export default async function SicDetailPage({
     supabase.rpc("sic_order_providers", { p_sic_id: params.id }),
     // Tope de Gerencia: solo Compras, Gerencia y admin lo leen (aviso "Pasa a Gerencia" al adjudicar).
     supabase.from("app_settings").select("value").eq("key", "gerencia_approval_threshold_ars").maybeSingle(),
+    mayManageObras ? supabase.rpc("can_manage_obras") : Promise.resolve({ data: null }),
   ]);
+
+  if (sicError) throw new Error(sicError.message);
+  if (!sic) notFound();
+
+  const requester = sic.requester as { full_name: string | null; email: string; department: string | null } | null;
+  const plant = sic.plants as { name: string; prefix: string } | null;
+  const projectRow = sic.project as { id: string; name: string; project_nodes: { count: number }[] } | null;
+  const project = projectRow ? { id: projectRow.id, name: projectRow.name } : null;
+  const provider = sic.provider as { name: string } | null;
+  const projectNode = sic.project_node as { id: string; code: string; name: string; path: string[] } | null;
+  const isRequester = sic.requester_id === profile.id;
+
+  // El formulario de corrección de artículos necesita ancho: en ese estado la pantalla vuelve a una sola columna.
+  // Antes de que Compras la acepte, "Editar solicitud" (?editar=1) abre el mismo formulario.
+  const editing =
+    searchParams.editar === "1" &&
+    sic.status !== "en_observacion" &&
+    REQUESTER_EDITABLE_STATUSES.includes(sic.status) &&
+    (role === "admin" || isRequester);
+  const stacked = editing || (sic.status === "en_observacion" && (role === "admin" || isRequester));
+
+  // Segunda ronda, todo junto: una sola llamada firma todos los archivos (antes, una por archivo).
+  const ancestorIds = projectNode ? projectNode.path.filter((id) => id !== projectNode.id) : [];
+  const [signedUrls, { data: parentSic }, { data: nodeAncestors }, { data: catalogRows }] = await Promise.all([
+    (files ?? []).length > 0
+      ? supabase.storage.from("sic-files").createSignedUrls((files ?? []).map((f) => f.storage_path), 300)
+      : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
+    // La SIC de origen va en consulta aparte: PostgREST no resuelve el embed de una FK autorreferenciada por nombre de constraint (PGRST200).
+    sic.parent_sic_id
+      ? supabase.from("sics").select("id, code").eq("id", sic.parent_sic_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    ancestorIds.length > 0
+      ? supabase.from("project_nodes").select("id, code, name").in("id", ancestorIds)
+      : Promise.resolve({ data: [] as { id: string; code: string; name: string }[] }),
+    // Sugerencias del campo Artículo: solo se piden cuando se muestra el formulario de corrección.
+    stacked
+      ? supabase.from("item_catalog").select("name").eq("active", true).order("uses_count", { ascending: false }).order("name").limit(1000)
+      : Promise.resolve({ data: [] as { name: string }[] }),
+  ]);
+  const urlByPath = new Map((signedUrls.data ?? []).map((s) => [s.path, s.signedUrl || null]));
+  const filesWithUrls = (files ?? []).map((f) => ({ ...f, url: urlByPath.get(f.storage_path) ?? null }));
+  const catalogNames = (catalogRows ?? []).map((c) => c.name);
+
   const orders: SicOrder[] = (orderRows ?? []).map((o) => {
     const f = (orderFinance ?? []).find((x) => x.order_id === o.id);
     return {
@@ -140,17 +183,6 @@ export default async function SicDetailPage({
   // Monto aprobado original: solo existe si Compras registró un faltante del proveedor y bajó el total.
   const approvedAmount = finance?.approved_amount ?? null;
 
-  const filesWithUrls = await Promise.all(
-    (files ?? []).map(async (f) => {
-      const { data } = await supabase.storage.from("sic-files").createSignedUrl(f.storage_path, 300);
-      return { ...f, url: data?.signedUrl ?? null };
-    })
-  );
-
-  const requester = sic.requester as { full_name: string | null; email: string; department: string | null } | null;
-  const plant = sic.plants as { name: string; prefix: string } | null;
-  const project = sic.project as { id: string; name: string } | null;
-  const provider = sic.provider as { name: string } | null;
   const activeItems = (items ?? []).filter((it) => it.review_status === "activo");
   const rejectedCount = (items ?? []).length - activeItems.length;
   // Con varias OC, cada artículo muestra a qué proveedor se adjudicó (desde que la cotización se envía).
@@ -172,7 +204,6 @@ export default async function SicDetailPage({
   const isDirect = sic.purchase_type === "directa";
   const activeProviders = (ccProviders ?? []) as { id: string; name: string; has_current_account: boolean }[];
 
-  const isRequester = sic.requester_id === profile.id;
   // Los roles con acceso ven la tarjeta aunque todavía no haya monto ("-"). El operativo solo mientras valida
   // técnicamente su propia SIC (la base se lo entrega solo entonces). Pañol nunca: así "Ver como" muestra lo que vería de verdad.
   const showAmount =
@@ -186,41 +217,25 @@ export default async function SicDetailPage({
     (sic.status === "pendiente_validacion_tecnica" && (role === "admin" || isRequester || isAreaBoss)) ||
     (sic.status === "pendiente_aprobacion_gerencia" && (role === "gerencia" || role === "admin"));
 
-  // El formulario de corrección de artículos necesita ancho: en ese estado la pantalla vuelve a una sola columna.
-  // Antes de que Compras la acepte, "Editar solicitud" (?editar=1) abre el mismo formulario.
-  const editing =
-    searchParams.editar === "1" &&
-    sic.status !== "en_observacion" &&
-    REQUESTER_EDITABLE_STATUSES.includes(sic.status) &&
-    (role === "admin" || isRequester);
-  const stacked = editing || (sic.status === "en_observacion" && (role === "admin" || isRequester));
   // Adjudicación (Compras): en cotización, o directo desde "enviada". Los artículos se reparten en la tabla.
   const canAward = (role === "compras" || role === "admin") && (sic.status === "enviada" || sic.status === "cotizando") && !stacked;
 
-  // Sugerencias del campo Artículo: solo se piden cuando se muestra el formulario de corrección.
-  const catalogNames = stacked
-    ? ((await supabase.from("item_catalog").select("name").eq("active", true).order("uses_count", { ascending: false }).order("name").limit(1000)).data ?? []).map((c) => c.name)
-    : [];
-
   // Ítem de la obra: se muestra si la SIC tiene uno o si su proyecto tiene plan (para poder clasificarla).
+  // El conteo del plan y la ruta del ítem ya llegaron en las dos rondas de arriba.
   let obraItem: NodePath | null = null;
   let projectHasPlan = false;
   let canChangeObraItem = false;
   if (project) {
-    const { count: nodeCount } = await supabase
-      .from("project_nodes")
-      .select("id", { count: "exact", head: true })
-      .eq("project_id", project.id);
-    projectHasPlan = (nodeCount ?? 0) > 0;
-    if (sic.project_node_id) obraItem = (await fetchNodePaths(supabase, [sic.project_node_id])).get(sic.project_node_id) ?? null;
+    projectHasPlan = (projectRow?.project_nodes?.[0]?.count ?? 0) > 0;
+    if (projectNode) obraItem = nodePathFromAncestors(projectNode, nodeAncestors ?? []);
     if (projectHasPlan) {
       // Mismo criterio que set_sic_project_node en la base: Ingeniería, solo las SIC de su área.
-      const isAreaMember = (role === "area" || role === "operativo") && !!profile.plant_id && profile.plant_id === sic.plant_id;
+      const isAreaMember = mayManageObras && profile.plant_id === sic.plant_id;
       canChangeObraItem =
         role === "compras" ||
         role === "admin" ||
         (isRequester && REQUESTER_EDITABLE_STATUSES.includes(sic.status)) ||
-        (isAreaMember && !!(await supabase.rpc("can_manage_obras")).data);
+        (isAreaMember && !!canManageObras);
     }
   }
 

@@ -168,6 +168,25 @@ export const CHANGE_LABELS: Record<string, string> = {
 export type NodePath = { code: string; name: string; label: string; path: string };
 
 /**
+ * Etiqueta y ruta WBS de un ítem cuando ya se tiene su `path` (ids desde la raíz hasta él, sin consultas por nivel):
+ * `ancestors` son los nodos de ese path traídos en una sola consulta. Mismo resultado que fetchNodePaths:
+ * se sube desde el padre y la ruta se corta en el primer ancestro que no llegó.
+ */
+export function nodePathFromAncestors(
+  node: { id: string; code: string; name: string; path: string[] },
+  ancestors: { id: string; code: string; name: string }[]
+): NodePath {
+  const byId = new Map(ancestors.map((a) => [a.id, a]));
+  const chain: string[] = [];
+  for (const id of node.path.filter((p) => p !== node.id).reverse()) {
+    const a = byId.get(id);
+    if (!a) break;
+    chain.unshift(a.code || a.name);
+  }
+  return { code: node.code, name: node.name, label: nodeLabel(node), path: chain.join(" › ") };
+}
+
+/**
  * Etiqueta y ruta WBS de unos ítems de obra sin traer el plan entero: sube de padre en padre
  * (una consulta por nivel). Sirve en el servidor y en el navegador.
  */
