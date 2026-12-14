@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import SicActions from "@/components/SicActions";
-import { orderLabel, type SicOrder } from "@/lib/sicOrders";
+import { PURCHASE_TYPE_LABEL, orderLabel, type PurchaseType, type SicOrder } from "@/lib/sicOrders";
+import { AwardBulkBar, AwardOrderTd, AwardOrderTh, AwardProvider, AwardSelectAllTh, AwardSelectTd } from "@/components/SicAward";
 import FilePreview from "@/components/FilePreview";
 import ExportSicButton from "@/components/ExportSicButton";
 import { IconFileText, IconReceipt } from "@/components/icons";
@@ -112,7 +113,7 @@ export default async function SicDetailPage({
     supabase.from("sic_finance").select("final_amount, approved_amount").eq("sic_id", params.id).maybeSingle(),
     // Órdenes de compra (una por proveedor). Sus montos siguen la regla de sic_finance;
     // el nombre del proveedor lo da una función (lo ven Compras, Gerencia, el jefe del área y Pañol; el operativo no).
-    supabase.from("sic_orders").select("id, position, provider_id, po_number, status, is_service").eq("sic_id", params.id).order("position"),
+    supabase.from("sic_orders").select("id, position, provider_id, po_number, status, is_service, purchase_type").eq("sic_id", params.id).order("position"),
     supabase.from("sic_order_finance").select("order_id, amount, approved_amount").eq("sic_id", params.id),
     supabase.rpc("sic_order_providers", { p_sic_id: params.id }),
     // Tope de Gerencia: solo Compras, Gerencia y admin lo leen (aviso "Pasa a Gerencia" al adjudicar).
@@ -127,6 +128,7 @@ export default async function SicDetailPage({
       providerName: (orderProviders ?? []).find((x) => x.order_id === o.id)?.provider_name ?? null,
       poNumber: o.po_number,
       status: o.status as SicOrder["status"],
+      purchaseType: o.purchase_type as PurchaseType,
       isService: o.is_service,
       amount: f?.amount ?? null,
       approvedAmount: f?.approved_amount ?? null,
@@ -154,6 +156,7 @@ export default async function SicDetailPage({
   const liveOrders = orders.filter((o) => o.status !== "anulada");
   const multiOrder = liveOrders.length > 1;
   const showOrdersPanel = sic.status !== "cotizando" && liveOrders.length > 0 && (multiOrder || liveOrders.some((o) => o.providerName || o.poNumber));
+  const isMixed = sic.purchase_type === "mixta";
   const orderOf = (orderId: string | null) => orders.find((o) => o.id === orderId) ?? null;
   const issuedCount = liveOrders.filter((o) => o.status !== "pendiente").length;
   // Columnas opcionales de la tabla de artículos: solo si algún artículo las usa.
@@ -190,6 +193,8 @@ export default async function SicDetailPage({
     REQUESTER_EDITABLE_STATUSES.includes(sic.status) &&
     (role === "admin" || isRequester);
   const stacked = editing || (sic.status === "en_observacion" && (role === "admin" || isRequester));
+  // Adjudicación (Compras): en cotización, o directo desde "enviada". Los artículos se reparten en la tabla.
+  const canAward = (role === "compras" || role === "admin") && (sic.status === "enviada" || sic.status === "cotizando") && !stacked;
 
   // Sugerencias del campo Artículo: solo se piden cuando se muestra el formulario de corrección.
   const catalogNames = stacked
@@ -309,6 +314,18 @@ export default async function SicDetailPage({
                 </Badge>
               </div>
             )}
+            {showAmount && isMixed && (
+              <div className="min-w-0">
+                <p className={eyebrowClass}>Modalidad</p>
+                <p className="mt-1.5 flex flex-wrap gap-1">
+                  {Array.from(new Set(liveOrders.map((o) => o.purchaseType))).map((t) => (
+                    <Badge key={t} tone="neutral" size="sm">
+                      {PURCHASE_TYPE_LABEL[t]}
+                    </Badge>
+                  ))}
+                </p>
+              </div>
+            )}
             <div>
               <p className={eyebrowClass}>Fecha límite</p>
               <p className={`${numClass} mt-1.5 flex items-center gap-2 text-base font-medium text-slate-800`}>
@@ -392,6 +409,15 @@ export default async function SicDetailPage({
       {/* Dos columnas en escritorio (contenido a la izquierda; estado, acciones y recorrido a la derecha).
           En celular se apila con el estado y las acciones primero. */}
       {/* grid-rows auto/1fr: la fila de acciones queda de su alto y el sobrante (si los artículos son largos) va abajo del Historial. */}
+      {/* La clave reinicia el borrador cuando cambia el estado o las OC (aceptar, rehacer, validación devuelta). */}
+      <AwardProvider
+        key={`${sic.status}:${orders.map((o) => `${o.id}-${o.status}`).join(",")}`}
+        enabled={canAward}
+        startActive={sic.status === "cotizando"}
+        items={activeItems.map((it) => ({ id: it.id, orderId: it.order_id }))}
+        orders={orders}
+        providers={activeProviders}
+      >
       <div className={cn("grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-6")}>
         <div className={cn("space-y-4 [&>*:empty]:hidden", !stacked && "lg:col-start-2 lg:row-start-1")}>
           <SicActions
@@ -445,7 +471,7 @@ export default async function SicDetailPage({
               })),
             }}
             projects={projects ?? []}
-            purchaseType={sic.purchase_type as "normal" | "cuenta_corriente" | "directa"}
+            purchaseType={sic.purchase_type as PurchaseType | "mixta"}
             finalAmount={finalAmount}
             currency={sic.currency}
             isService={sic.is_service}
@@ -465,15 +491,18 @@ export default async function SicDetailPage({
                 {rejectedCount > 0 && ` · ${rejectedCount} ${rejectedCount === 1 ? "rechazado" : "rechazados"}`}
               </span>
             </div>
+            <AwardBulkBar />
             {/* Tabla de artículos: columnas fijas y líneas entre columnas; las opcionales solo aparecen si algún artículo las usa. */}
             <div className="overflow-x-auto">
               <table className={cn(tableClass, "min-w-[34rem]")}>
                 <thead className={theadClass}>
                   <tr>
+                    <AwardSelectAllTh />
                     <th scope="col" className={cn(thClass, "w-12 text-right")}>N°</th>
                     <th scope="col" className={cn(thClass, colDividerClass)}>Artículo</th>
                     <th scope="col" className={cn(thClass, colDividerClass, "w-24")}>Unidad</th>
                     <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Cantidad</th>
+                    <AwardOrderTh />
                     {multiOrder && sic.status !== "cotizando" && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Proveedor</th>}
                     {showReceivedCol && <th scope="col" className={cn(thClass, colDividerClass, "w-40")}>Recibido</th>}
                     {showRefCol && <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Referencia</th>}
@@ -491,6 +520,7 @@ export default async function SicDetailPage({
                     const empty = <span className="text-slate-400">-</span>;
                     return (
                       <tr key={item.id} className={rejected ? "border-t border-slate-200 bg-red-50" : trClass}>
+                        <AwardSelectTd itemId={item.id} rejected={rejected} />
                         <td className={cn(itemTd, numClass, "text-right text-slate-400")}>{i + 1}</td>
                         <td className={cn(itemTd, colDividerClass)}>
                           <p className={`[overflow-wrap:anywhere] ${rejected ? "text-slate-400 line-through" : "text-slate-800"}`}>
@@ -520,6 +550,7 @@ export default async function SicDetailPage({
                         >
                           {item.quantity}
                         </td>
+                        <AwardOrderTd itemId={item.id} label={item.description} rejected={rejected} />
                         {multiOrder && sic.status !== "cotizando" && (
                           <td className={cn(itemTd, colDividerClass, "text-slate-600 [overflow-wrap:anywhere]")}>
                             {orderOf(item.order_id) ? orderLabel(orderOf(item.order_id)!) : empty}
@@ -578,7 +609,7 @@ export default async function SicDetailPage({
               <div className="flex min-h-12 items-baseline justify-between gap-3 border-b border-slate-200 px-4 py-3">
                 <h2 className="text-[15px] font-semibold text-slate-900">Órdenes de compra</h2>
                 <span className={`${numClass} text-xs text-slate-500`}>
-                  {liveOrders.length} {liveOrders.length === 1 ? "proveedor" : "proveedores"}
+                  {liveOrders.length} {liveOrders.length === 1 ? "orden" : "órdenes"}
                 </span>
               </div>
               <div className="overflow-x-auto">
@@ -586,6 +617,7 @@ export default async function SicDetailPage({
                   <thead className={theadClass}>
                     <tr>
                       <th scope="col" className={thClass}>Proveedor</th>
+                      <th scope="col" className={cn(thClass, colDividerClass, "w-36")}>Modalidad</th>
                       <th scope="col" className={cn(thClass, colDividerClass, "w-28")}>N° OC</th>
                       <th scope="col" className={cn(thClass, colDividerClass, "w-28")}>Estado</th>
                       <th scope="col" className={cn(thClass, colDividerClass, "w-24 text-right")}>Artículos</th>
@@ -606,6 +638,7 @@ export default async function SicDetailPage({
                               </Badge>
                             )}
                           </td>
+                          <td className={cn(tdClass, colDividerClass, "text-slate-600")}>{PURCHASE_TYPE_LABEL[o.purchaseType]}</td>
                           <td className={cn(tdClass, colDividerClass, numClass, o.poNumber ? "text-slate-800" : "text-slate-400")}>
                             {o.poNumber ?? "—"}
                           </td>
@@ -668,6 +701,7 @@ export default async function SicDetailPage({
           <SicHistorial eventos={historial} />
         </div>
       </div>
+      </AwardProvider>
     </div>
   );
 }

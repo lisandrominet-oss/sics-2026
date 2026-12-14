@@ -2187,6 +2187,7 @@ export type Database = {
           po_number: string | null
           position: number
           provider_id: string | null
+          purchase_type: string
           sic_id: string
           status: string
         }
@@ -2198,6 +2199,7 @@ export type Database = {
           po_number?: string | null
           position: number
           provider_id?: string | null
+          purchase_type?: string
           sic_id: string
           status?: string
         }
@@ -2209,6 +2211,7 @@ export type Database = {
           po_number?: string | null
           position?: number
           provider_id?: string | null
+          purchase_type?: string
           sic_id?: string
           status?: string
         }
@@ -2563,6 +2566,41 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "sic_files"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      award_sic: {
+        Args: { p_note?: string; p_orders: Json; p_sic_id: string }
+        Returns: {
+          code: string
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          department: string | null
+          description: string | null
+          estimated_amount: number | null
+          final_amount: number | null
+          id: string
+          is_service: boolean
+          needed_by_date: string | null
+          on_behalf_of: string | null
+          parent_sic_id: string | null
+          plant_id: string
+          po_number: string | null
+          project_id: string | null
+          project_node_id: string | null
+          provider_id: string | null
+          purchase_type: string
+          requester_id: string
+          sequence: number
+          status: Database["public"]["Enums"]["sic_status"]
+          subject: string
+          updated_at: string
+          year: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sics"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3906,6 +3944,41 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_order_amount: {
+        Args: { p_amount: number; p_note?: string; p_order_id: string }
+        Returns: {
+          code: string
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          department: string | null
+          description: string | null
+          estimated_amount: number | null
+          final_amount: number | null
+          id: string
+          is_service: boolean
+          needed_by_date: string | null
+          on_behalf_of: string | null
+          parent_sic_id: string | null
+          plant_id: string
+          po_number: string | null
+          project_id: string | null
+          project_node_id: string | null
+          provider_id: string | null
+          purchase_type: string
+          requester_id: string
+          sequence: number
+          status: Database["public"]["Enums"]["sic_status"]
+          subject: string
+          updated_at: string
+          year: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sics"
           isOneToOne: true
           isSetofReturn: false
         }

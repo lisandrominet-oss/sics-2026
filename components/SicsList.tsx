@@ -195,6 +195,7 @@ export default function SicsList({
               sic.on_behalf_of && `A pedido de: ${sic.on_behalf_of}`,
               sic.purchase_type === "directa" && "Compra directa",
               sic.purchase_type === "cuenta_corriente" && "Cuenta corriente",
+              sic.purchase_type === "mixta" && "Varias modalidades (cotización, cuenta corriente o compra directa)",
               sic.project_node && `Ítem de obra: ${sic.project_node.code} · ${sic.project_node.name}`,
               `Actualizada ${formatDate(sic.updated_at)}`,
             ]

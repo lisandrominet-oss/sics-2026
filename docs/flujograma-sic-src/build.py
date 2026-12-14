@@ -44,9 +44,9 @@ node("D2", "jefe", 700, 500, 260, 104, "Decisión del jefe", "Jefe del área", "
 node("FJ", "jefe", 700, 618, 300, 44, "Rechazada por el jefe", None, None, "final_neg")
 node("D3", "compras", 980, 900, 270, 104, "Revisión de Compras", "Compras", "Enviada", "decision")
 node("FC", "compras", 980, 1060, 300, 46, "Rechazada por Compras", None, None, "final_neg")
-node("COT", "compras", 1330, 740, 290, 110, "Cotización", "Compra normal · Compras", "En cotización")
-node("DIR", "compras", 1330, 930, 290, 110, "Compra directa", "Sin cotización ni validación", "Aprobada o a Gerencia")
-node("CC", "compras", 1330, 1120, 290, 110, "Cuenta corriente", "Proveedor habilitado", "Aprobada")
+node("COT", "compras", 1330, 740, 290, 110, "Cotización", "OC por cotización", "En cotización")
+node("DIR", "compras", 1330, 930, 290, 110, "Compra directa", "OC sin cotización", "Aprobada o a Gerencia")
+node("CC", "compras", 1330, 1120, 290, 110, "Cuenta corriente", "OC con proveedor habilitado", "Aprobada")
 node("V6", "emisor", 1690, 255, 290, 104, "Validación técnica", "Quien emitió o su jefe", "Pendiente validación")
 node("T", "compras", 1960, 930, 240, 124, "¿Supera el tope?", None, None, "diamond")
 node("APR", "compras", 2260, 930, 150, 50, "Aprobada", None, None, "chip")
@@ -100,7 +100,7 @@ label(980, 995, "Rechaza")
 label(1500, 500, "Envía a validación")
 label(1510, 165, "Pide corrección")
 label(1898, 255, "Aprueba")
-label(1640, 930, "Compra directa: se compara el monto")
+label(1640, 930, "Sin cotización: tope sobre el total")
 label(2132, 930, "No")
 label(1960, 1150, "Sí: supera el tope")
 label(2188, 1365, "Aprueba")
@@ -128,7 +128,7 @@ tag("notif", 2405, 1022, "Avisa a quien recibe")
 tag("notif", 2235, 1576, "Avisa a Compras al recibir")
 # reglas
 tag("rules", 1215, 990, "Monto obligatorio · proveedor opcional")
-tag("rules", 1495, 1095, "Sin cotización ni Gerencia · factura mensual")
+tag("rules", 1495, 1095, "Sin monto al adjudicar ni tope")
 tag("rules", 2010, 820, "Tope sobre el total: $500.000 (config.)")
 tag("rules", 2295, 1054, "Faltante: monto menor y SIC nueva")
 tag("rules", 345, 400, "Por artículo: observados a SIC nueva")
@@ -278,7 +278,7 @@ def render_bottom():
       "Compras puede anularla en cualquier momento, salvo si ya está cerrada.",
       "Anulación y rechazos exigen motivo; el rechazo es definitivo (se emite otra SIC).",
       "Servicio: Compras lo marca al emitir la orden y es quien lo recibe (no pasa por Pañol).",
-      "Compra directa o cuenta corriente: Compras puede volver a compra normal hasta emitir la orden.",
+      "Una OC por proveedor y modalidad: con alguna cotización, valida; si no, tope sobre el total.",
       "Certificados de calidad: Compras los sube al llegar, incluso con la SIC cerrada.",
       "Ítem de obra (opcional): si el proyecto tiene plan (módulo Obras, lo carga Ingeniería), la SIC se clasifica. No cambia el circuito.",
     ]

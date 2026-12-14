@@ -2,6 +2,21 @@
 // que es un componente de servidor, también usa orderLabel: una función de un módulo cliente
 // llega al servidor como referencia y al llamarla falla ("is not a function").
 
+/** Modalidad de una OC: por cotización ("normal"), cuenta corriente o compra directa. */
+export type PurchaseType = "normal" | "cuenta_corriente" | "directa";
+
+/** Rótulo corto (control segmentado, columna OC) y largo (insignias) de cada modalidad. */
+export const PURCHASE_TYPE_SHORT: Record<PurchaseType, string> = {
+  normal: "Cotización",
+  cuenta_corriente: "Cta. cte.",
+  directa: "Directa",
+};
+export const PURCHASE_TYPE_LABEL: Record<PurchaseType, string> = {
+  normal: "Cotización",
+  cuenta_corriente: "Cuenta corriente",
+  directa: "Compra directa",
+};
+
 /** Orden de compra de la SIC: una por proveedor. El monto llega null si el usuario no puede verlo. */
 export type SicOrder = {
   id: string;
@@ -11,6 +26,7 @@ export type SicOrder = {
   providerName: string | null;
   poNumber: string | null;
   status: "pendiente" | "emitida" | "recibida" | "anulada";
+  purchaseType: PurchaseType;
   isService: boolean;
   amount: number | null;
   approvedAmount: number | null;
