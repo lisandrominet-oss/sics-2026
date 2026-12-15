@@ -1,14 +1,14 @@
 "use client";
 
-import { inputClass, labelClass, filterClass } from "@/lib/ui";
+import { filterClass } from "@/lib/ui";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
-import Card, { cardClass } from "@/components/ui/Card";
+import Card from "@/components/ui/Card";
 import { notify, reportResult } from "@/lib/notify";
-import ProviderCategoryPicker from "@/components/ProviderCategoryPicker";
+import ProviderForm from "@/components/ProviderForm";
 import ProviderRow from "@/components/ProviderRow";
 import type { Database } from "@/lib/database.types";
 
@@ -132,11 +132,12 @@ export default function ProvidersManager({
       )}
 
       {showAddForm && (
-        <AddProviderForm
+        <ProviderForm
           categories={categories}
           currentUserId={currentUserId}
+          existingNames={providers.map((p) => p.name)}
           onCategoryCreated={addCategoryToState}
-          onDone={() => {
+          onCreated={() => {
             setShowAddForm(false);
             notify.success("Proveedor agregado");
             router.refresh();
@@ -170,167 +171,6 @@ export default function ProvidersManager({
         )}
       </Card>
     </div>
-  );
-}
-
-function AddProviderForm({
-  categories,
-  currentUserId,
-  onCategoryCreated,
-  onDone,
-}: {
-  categories: Category[];
-  currentUserId: string;
-  onCategoryCreated: (category: Category) => void;
-  onDone: () => void;
-}) {
-  const [name, setName] = useState("");
-  const [contactName, setContactName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [taxId, setTaxId] = useState("");
-  const [taxStatus, setTaxStatus] = useState("");
-  const [paymentTerms, setPaymentTerms] = useState("");
-  const [favorite, setFavorite] = useState(false);
-  const [hasCurrentAccount, setHasCurrentAccount] = useState(false);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  function toggleCategory(id: string) {
-    setSelectedCategoryIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    const supabase = createClient();
-
-    const { data: provider, error: insertError } = await supabase
-      .from("providers")
-      .insert({
-        name: name.trim(),
-        contact_name: contactName.trim() || null,
-        email: email.trim() || null,
-        phone: phone.trim() || null,
-        tax_id: taxId.trim() || null,
-        tax_status: taxStatus.trim() || null,
-        payment_terms: paymentTerms.trim() || null,
-        favorite,
-        has_current_account: hasCurrentAccount,
-        created_by: currentUserId,
-      })
-      .select()
-      .single();
-
-    if (insertError || !provider) {
-      setLoading(false);
-      setError(insertError?.message ?? "No se pudo crear el proveedor");
-      return;
-    }
-
-    if (selectedCategoryIds.length > 0) {
-      await supabase
-        .from("provider_category_links")
-        .insert(selectedCategoryIds.map((category_id) => ({ provider_id: provider.id, category_id })));
-    }
-
-    setLoading(false);
-    onDone();
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className={cardClass({ className: "space-y-3" })}>
-      <h2 className="text-sm font-semibold text-slate-900">Nuevo proveedor</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelClass}>Nombre / Razón social</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Contacto</label>
-          <input
-            value={contactName}
-            onChange={(e) => setContactName(e.target.value)}
-            placeholder="Nombre de quien atiende"
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Mail</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Teléfono</label>
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass}>CUIT</label>
-          <input
-            value={taxId}
-            onChange={(e) => setTaxId(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Condición ante IVA</label>
-          <input
-            value={taxStatus}
-            onChange={(e) => setTaxStatus(e.target.value)}
-            placeholder="Ej: Responsable Inscripto"
-            className={inputClass}
-          />
-        </div>
-        <div className="col-span-2">
-          <label className={labelClass}>Forma de pago</label>
-          <input
-            value={paymentTerms}
-            onChange={(e) => setPaymentTerms(e.target.value)}
-            placeholder="Ej: Cta. cte. 30 días, Contado"
-            className={inputClass}
-          />
-        </div>
-      </div>
-
-      <ProviderCategoryPicker
-        categories={categories}
-        selected={selectedCategoryIds}
-        onToggle={toggleCategory}
-        onCategoryCreated={(c) => {
-          onCategoryCreated(c);
-          setSelectedCategoryIds((prev) => [...prev, c.id]);
-        }}
-      />
-
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} />
-        Marcar como proveedor favorito
-      </label>
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" checked={hasCurrentAccount} onChange={(e) => setHasCurrentAccount(e.target.checked)} />
-        Tiene cuenta corriente (compras habituales, factura mensual)
-      </label>
-
-      {error && <p role="alert" className="animate-shake text-sm text-red-600">{error}</p>}
-      <Button type="submit" loading={loading}>
-        {loading ? "Guardando…" : "Guardar proveedor"}
-      </Button>
-    </form>
   );
 }
 

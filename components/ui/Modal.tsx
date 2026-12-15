@@ -5,6 +5,12 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { IconX } from "@/components/icons";
 
+// Ventanitas abiertas, de abajo hacia arriba: con una encima de otra (p. ej. "Agregar proveedor" desde la OC),
+// solo la de arriba atiende Escape y Tab.
+const openStack: symbol[] = [];
+// Scroll de la página antes de abrir la primera: lo restaura la última en cerrarse, sea cual sea el orden.
+let bodyOverflow = "";
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -46,9 +52,12 @@ export default function Modal({
 
   useEffect(() => {
     if (!open) return;
+    const me = Symbol("modal");
+    openStack.push(me);
+    const isTop = () => openStack[openStack.length - 1] === me;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
-    const prevOverflow = document.body.style.overflow;
+    if (openStack.length === 1) bodyOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     // Foco inicial dentro del diálogo.
@@ -57,6 +66,7 @@ export default function Modal({
     (focusables().find((el) => !el.hasAttribute("data-modal-close")) ?? panel)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
+      if (!isTop()) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         onCloseRef.current();
@@ -82,7 +92,8 @@ export default function Modal({
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      openStack.splice(openStack.indexOf(me), 1);
+      if (openStack.length === 0) document.body.style.overflow = bodyOverflow;
       previouslyFocused?.focus?.();
     };
   }, [open]);

@@ -203,6 +203,8 @@ export default async function SicDetailPage({
   const isCurrentAccount = sic.purchase_type === "cuenta_corriente";
   const isDirect = sic.purchase_type === "directa";
   const activeProviders = (ccProviders ?? []) as { id: string; name: string; has_current_account: boolean }[];
+  // Alta de proveedores desde la OC: la base la permite a quien tiene el módulo Proveedores.
+  const canAddProviders = hasModule(profile, "proveedores");
 
   // Los roles con acceso ven la tarjeta aunque todavía no haya monto ("-"). El operativo solo mientras valida
   // técnicamente su propia SIC (la base se lo entrega solo entonces). Pañol nunca: así "Ver como" muestra lo que vería de verdad.
@@ -436,6 +438,8 @@ export default async function SicDetailPage({
           .filter((f) => f.file_type === "cotizacion" && !f.item_id)
           .map((f) => ({ id: f.id, orderId: f.order_id }))}
         providers={activeProviders}
+        canAddProviders={canAddProviders}
+        currentUserId={profile.id}
       >
       <div className={cn("grid grid-cols-1 items-start gap-4", !stacked && "lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-6")}>
         <div className={cn("space-y-4 [&>*:empty]:hidden", !stacked && "lg:col-start-2 lg:row-start-1")}>
@@ -496,6 +500,8 @@ export default async function SicDetailPage({
             isService={sic.is_service}
             currentAccountProviders={activeProviders.filter((p) => p.has_current_account)}
             allProviders={activeProviders}
+            canAddProviders={canAddProviders}
+            currentUserId={profile.id}
             orders={orders}
             gerenciaThreshold={gerenciaThreshold}
           />

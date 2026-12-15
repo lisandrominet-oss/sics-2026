@@ -14,6 +14,7 @@ import { PURCHASE_TYPE_LABEL, PURCHASE_TYPE_SHORT, type PurchaseType, type SicOr
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { IconChevronDown } from "@/components/icons";
+import ProviderPicker from "@/components/ui/ProviderPicker";
 
 export type AwardProvider = { id: string; name: string; has_current_account: boolean };
 type Draft = { key: string; purchaseType: PurchaseType; providerId: string; amount: string; fileIds: string[] };
@@ -30,6 +31,10 @@ type Ctx = {
   setActive: (v: boolean) => void;
   itemIds: string[];
   providers: AwardProvider[];
+  // Alta de proveedores desde la OC (quien tiene el módulo Proveedores).
+  canAddProviders: boolean;
+  currentUserId: string;
+  addProvider: (p: AwardProvider) => void;
   drafts: Draft[];
   multi: boolean;
   selected: string[];
@@ -66,7 +71,9 @@ export function AwardProvider({
   items,
   orders,
   quoteFiles,
-  providers,
+  providers: initialProviders,
+  canAddProviders = false,
+  currentUserId,
   children,
 }: {
   enabled: boolean;
@@ -77,8 +84,19 @@ export function AwardProvider({
   // Cotizaciones de la SIC: las que ya están en una OC pendiente vuelven a su borrador.
   quoteFiles: { id: string; orderId: string | null }[];
   providers: AwardProvider[];
+  canAddProviders?: boolean;
+  currentUserId: string;
   children: React.ReactNode;
 }) {
+  // Los proveedores dados de alta desde una OC se suman acá (sin refrescar la página, que pisaría el borrador).
+  const [added, setAdded] = useState<AwardProvider[]>([]);
+  const providers = useMemo(
+    () =>
+      [...initialProviders, ...added.filter((p) => !initialProviders.some((x) => x.id === p.id))].sort((x, y) =>
+        x.name.localeCompare(y.name)
+      ),
+    [initialProviders, added]
+  );
   // Si la validación técnica la devolvió, se retoma lo que Compras ya había cargado.
   const pending = orders.filter((o) => o.status === "pendiente").sort((a, b) => a.position - b.position);
   const [drafts, setDrafts] = useState<Draft[]>(() =>
@@ -108,6 +126,9 @@ export function AwardProvider({
     setActive,
     itemIds,
     providers,
+    canAddProviders,
+    currentUserId,
+    addProvider: (p) => setAdded((prev) => [...prev, p]),
     drafts,
     multi: drafts.length > 1,
     selected,
@@ -498,23 +519,30 @@ function AwardOrderDialog({
         </div>
       </div>
 
-      <label className="block">
-        <span className={eyebrowClass}>Proveedor{d.purchaseType === "directa" && " (opcional)"}</span>
-        <select
+      <div>
+        <span className={eyebrowClass}>
+          Proveedor{d.purchaseType === "directa" && " (opcional)"}
+          {d.purchaseType === "cuenta_corriente" && " (con cuenta corriente)"}
+        </span>
+        <ProviderPicker
+          providers={options}
           value={d.providerId}
-          onChange={(ev) => a.update(d.key, { providerId: ev.target.value })}
-          aria-label={`Proveedor ${label}`}
-          className={cn(inputClass, "bg-surface", providerError && "border-red-400")}
-        >
-          <option value="">Seleccionar…</option>
-          {options.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+          onChange={(id) => a.update(d.key, { providerId: id })}
+          ariaLabel={`Proveedor ${label}`}
+          invalid={!!providerError}
+          canAdd={a.canAddProviders}
+          currentUserId={a.currentUserId}
+          newWithCurrentAccount={d.purchaseType === "cuenta_corriente"}
+          existingNames={a.providers.map((p) => p.name)}
+          onCreated={(p) => a.addProvider({ id: p.id, name: p.name, has_current_account: p.has_current_account })}
+          rejectNew={(p) =>
+            d.purchaseType === "cuenta_corriente" && !p.has_current_account
+              ? "No tiene cuenta corriente: elegilo en una OC de cotización o compra directa."
+              : null
+          }
+        />
         {providerError && <span className="mt-1 block text-xs text-red-600">{e.provider}</span>}
-      </label>
+      </div>
 
       {d.purchaseType === "cuenta_corriente" ? (
         <p className="text-xs text-slate-500">El monto se carga cuando llega la factura.</p>

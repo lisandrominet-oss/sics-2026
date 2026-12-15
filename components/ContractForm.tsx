@@ -3,6 +3,7 @@
 import { inputClass, labelClass, eyebrowClass } from "@/lib/ui";
 import Button from "@/components/ui/Button";
 import { cardClass } from "@/components/ui/Card";
+import ProviderPicker from "@/components/ui/ProviderPicker";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -40,16 +41,23 @@ const EMPTY_ITEM: ItemDraft = {
 };
 
 export default function ContractForm({
-  providers,
+  providers: initialProviders,
   plants,
   projects,
+  canAddProviders = false,
+  currentUserId,
 }: {
   providers: Provider[];
   plants: Plant[];
   projects: Project[];
+  // Alta de proveedores desde el formulario (quien tiene el módulo Proveedores).
+  canAddProviders?: boolean;
+  currentUserId: string;
 }) {
   const router = useRouter();
-  const [providerId, setProviderId] = useState(providers[0]?.id ?? "");
+  const [providers, setProviders] = useState(initialProviders);
+  const [providerId, setProviderId] = useState("");
+  const [providerTried, setProviderTried] = useState(false);
   const [plantId, setPlantId] = useState("");
   const [projectId, setProjectId] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -76,6 +84,8 @@ export default function ContractForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setProviderTried(true);
+    if (!providerId) return;
     setLoading(true);
     setError(null);
 
@@ -120,20 +130,20 @@ export default function ContractForm({
   return (
     <form onSubmit={handleSubmit} className={cardClass({ padding: "lg", className: "space-y-4" })}>
       <div>
-        <label className="block text-sm font-medium text-slate-700">Proveedor</label>
-        <select
+        <span className="block text-sm font-medium text-slate-700">Proveedor</span>
+        <ProviderPicker
+          providers={providers}
           value={providerId}
-          onChange={(e) => setProviderId(e.target.value)}
-          required
-          className={inputClass}
-        >
-          {providers.length === 0 && <option value="">No hay proveedores activos</option>}
-          {providers.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+          onChange={setProviderId}
+          ariaLabel="Proveedor del contrato"
+          invalid={providerTried && !providerId}
+          canAdd={canAddProviders}
+          currentUserId={currentUserId}
+          onCreated={(p) =>
+            setProviders((prev) => [...prev, { id: p.id, name: p.name }].sort((x, y) => x.name.localeCompare(y.name)))
+          }
+        />
+        {providerTried && !providerId && <p className="mt-1 text-xs text-red-600">Elegí el proveedor</p>}
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -379,7 +389,7 @@ export default function ContractForm({
 
       {error && <p role="alert" className="animate-shake text-sm text-red-600">{error}</p>}
 
-      <Button type="submit" loading={loading} disabled={providers.length === 0} className="w-full">
+      <Button type="submit" loading={loading} disabled={providers.length === 0 && !canAddProviders} className="w-full">
         {loading ? "Creando…" : "Crear contrato"}
       </Button>
     </form>

@@ -28,7 +28,13 @@ export default async function NuevoContratoPage() {
         title="Nuevo contrato"
       />
       <div className="mt-6">
-        <ContractForm providers={providers ?? []} plants={plants ?? []} projects={projects ?? []} />
+        <ContractForm
+          providers={providers ?? []}
+          plants={plants ?? []}
+          projects={projects ?? []}
+          canAddProviders={hasModule(profile, "proveedores")}
+          currentUserId={profile.id}
+        />
       </div>
     </div>
   );

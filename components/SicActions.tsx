@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import InfoTip from "@/components/ui/InfoTip";
 import Modal from "@/components/ui/Modal";
+import ProviderPicker from "@/components/ui/ProviderPicker";
 import Menu, { type MenuItem } from "@/components/ui/Menu";
 import Avance from "@/components/ui/Avance";
 import StatusBadge from "@/components/StatusBadge";
@@ -108,7 +109,9 @@ export default function SicActions({
   currency,
   isService,
   currentAccountProviders,
-  allProviders,
+  allProviders: initialProviders,
+  canAddProviders = false,
+  currentUserId,
   orders,
   gerenciaThreshold,
 }: {
@@ -132,6 +135,9 @@ export default function SicActions({
   isService: boolean;
   currentAccountProviders: { id: string; name: string }[];
   allProviders: { id: string; name: string }[];
+  // Alta de proveedores desde "Emitir OC" (quien tiene el módulo Proveedores).
+  canAddProviders?: boolean;
+  currentUserId: string;
   orders: SicOrder[];
   // Tope en ARS a partir del cual la SIC pasa a Gerencia (null si el usuario no lo puede leer).
   gerenciaThreshold: number | null;
@@ -139,6 +145,11 @@ export default function SicActions({
   const router = useRouter();
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
+  // Proveedores dados de alta al emitir una OC: se suman a la lista sin refrescar la página.
+  const [addedProviders, setAddedProviders] = useState<{ id: string; name: string }[]>([]);
+  const allProviders = [...initialProviders, ...addedProviders.filter((p) => !initialProviders.some((x) => x.id === p.id))].sort(
+    (x, y) => x.name.localeCompare(y.name)
+  );
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState(false);
   const [closeTried, setCloseTried] = useState(false);
@@ -503,6 +514,9 @@ export default function SicActions({
               currency={currency}
               itemCount={editData.items.filter((it) => it.orderId === o.id).length}
               providers={allProviders}
+              canAddProviders={canAddProviders}
+              currentUserId={currentUserId}
+              onProviderCreated={(p) => setAddedProviders((prev) => [...prev, p])}
               takenProviderIds={orders.filter((x) => x.id !== o.id && x.providerId).map((x) => x.providerId!)}
               file={existingFiles.find((f) => f.file_type === "orden_compra" && f.order_id === o.id)}
               disabled={loading}
@@ -1148,6 +1162,9 @@ function IssueOrderRow({
   currency,
   itemCount,
   providers,
+  canAddProviders,
+  currentUserId,
+  onProviderCreated,
   takenProviderIds,
   file,
   disabled,
@@ -1163,6 +1180,9 @@ function IssueOrderRow({
   currency: "ARS" | "USD";
   itemCount: number;
   providers: { id: string; name: string }[];
+  canAddProviders: boolean;
+  currentUserId: string;
+  onProviderCreated: (p: { id: string; name: string }) => void;
   takenProviderIds: string[];
   file?: SicFile;
   disabled: boolean;
@@ -1195,22 +1215,21 @@ function IssueOrderRow({
       </Badge>
       {needsProvider && (
         <>
-          <select
-            value={providerId}
-            onChange={(e) => setProviderId(e.target.value)}
-            aria-label="Proveedor de la orden de compra"
-            className={cn(inputClass, "mb-2 bg-surface", providerError && "border-red-400")}
-          >
-            <option value="">{providerRequired ? "Proveedor… *" : "Proveedor (opcional)"}</option>
-            {providers
-              .filter((p) => !takenProviderIds.includes(p.id))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
-          {providerError && <p className="-mt-1 mb-2 text-xs text-red-600">{providerError}</p>}
+          <div className="-mt-1 mb-2">
+            <ProviderPicker
+              providers={providers.filter((p) => !takenProviderIds.includes(p.id))}
+              value={providerId}
+              onChange={setProviderId}
+              ariaLabel="Proveedor de la orden de compra"
+              placeholder={providerRequired ? "Buscar proveedor *" : "Buscar proveedor (opcional)"}
+              invalid={!!providerError}
+              canAdd={canAddProviders}
+              currentUserId={currentUserId}
+              existingNames={providers.map((p) => p.name)}
+              onCreated={(p) => onProviderCreated({ id: p.id, name: p.name })}
+            />
+            {providerError && <p className="mt-1 text-xs text-red-600">{providerError}</p>}
+          </div>
         </>
       )}
       <FileRow disabled={disabled} label="Archivo" file={file} onUpload={onUpload} onDelete={onDelete} />
