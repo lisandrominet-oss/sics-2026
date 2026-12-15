@@ -2,7 +2,7 @@
 html.dark body:has(.rem-root) { background: #fff; color: #000; }
 .rem-root { color: #000; background: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 10px; line-height: 1.15; }
 .rem-bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #222; color: #fff; font-size: 13px; }
-.rem-bar button { padding: 6px 16px; border-radius: 4px; border: 0; background: #fff; color: #000; font-size: 13px; cursor: pointer; }
+.rem-bar button { padding: 6px 16px; border-radius: 0; border: 0; background: #fff; color: #000; font-size: 13px; cursor: pointer; }
 .rem-bar a { color: #fff; text-decoration: underline; }
 .rem-page { box-sizing: border-box; width: 277mm; margin: 12px auto; padding: 0; }
 .rem-head { display: grid; grid-template-columns: 70mm 1fr; align-items: center; gap: 8mm; padding-bottom: 2mm; }

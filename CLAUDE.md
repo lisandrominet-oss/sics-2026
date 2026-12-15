@@ -34,6 +34,7 @@ Circuito de compras interno: SIC (Solicitud Interna de Compras) con roles emisor
 
 ## Interfaz
 - Identidad **SAP Fiori** (Morning Horizon en claro, Evening Horizon en oscuro), solo como estética: sin logo ni nombres de SAP. Barra superior blanca + menú lateral plegable + cabecera de página en banda blanca (`PageHeader`: migas, estado, acciones, datos clave, pestañas) + paneles blancos sobre fondo gris. Azul `primary` para acciones y selección; naranja `attention` (texto en `attention-strong`) solo para "esto espera tu acción" y el tramo actual del recorrido. Tipografía Inter (`next/font`). La identidad anterior ("Hoja enmarcada") queda como historia en `docs/rediseno-b/`.
+- **Esquinas rectas**: todos los radios de Tailwind valen 0; `rounded-full` solo para círculos (avatares, puntitos, íconos en círculo). Detalle en `DESIGN.md` §4.
 - Reglas de diseño (densidad, tablas, anti-patrones e inventario de componentes): ver `DESIGN.md`.
 - La página scrollea como documento: menú y barra superior son `sticky`, no hay paneles con scroll interno.
 - Movimiento con CSS nativo y los tokens de `tailwind.config.ts`; toasts con Sonner (`lib/notify.ts`); componentes de `components/ui/*`. Tailwind 3: no migrar a v4.

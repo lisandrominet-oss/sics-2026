@@ -33,7 +33,7 @@ Los colores se definen **solo** en `app/globals.css` (y el color de la barra del
 - Insignias con `Badge` (`success`, `warning`, `danger`, `info`, `neutral`, `muted`, `critical`).
 
 ## 4. Forma, densidad y superficies
-- Radios: `rounded-lg` 8 px (botones, campos, insignias), `rounded-xl` 12 px (tarjetas y paneles), `rounded-md` 4 px (detalles).
+- **Esquinas rectas**: todo lo que es caja o botón termina en ángulo recto. En `tailwind.config.ts` todos los radios (`rounded`, `-sm`, `-md`, `-lg`, `-xl`, `-2xl`, `-3xl`) valen 0, así que las clases `rounded-*` que quedan en el código no redondean. `rounded-full` es la única excepción y solo para círculos: avatares, puntitos de estado, íconos dentro de un círculo, contador de la campana y barritas de avance. Nunca en botones con forma de caja o píldora, chips ni insignias (esos van con `rounded-none`); un botón que es solo un ícono en círculo (el "?" de ayuda, la "×" de quitar foto) sigue redondo. Sin `border-radius` en CSS ni radios arbitrarios (`rounded-[…]`) fuera de `/presentacion`.
 - Sombras: `shadow-card` (0 2px 8px rgba(19,30,41,.04)) en tarjetas y paneles; `shadow-pop` solo en lo que flota (menús, diálogos, paneles laterales).
 - Ritmo de 4/8 px; bordes de 1 px (`slate-200`, `slate-300` en contenedores y campos).
 - Táctil: 44 px de alto en celular para controles (`inputClass`, `filterClass`, `Button`).

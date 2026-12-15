@@ -23,7 +23,7 @@ export function SkeletonRows({ rows = 5, silent = false }: { rows?: number; sile
             <Skeleton className="h-3.5 w-1/3" />
             <Skeleton className="h-3 w-2/3" />
           </div>
-          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-20 rounded-none" />
         </div>
       ))}
       {!silent && <span className="sr-only">Cargando…</span>}

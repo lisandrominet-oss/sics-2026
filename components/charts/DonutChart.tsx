@@ -88,7 +88,7 @@ export default function DonutChart({
             const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
             const name = (
               <span className="flex min-w-0 items-center gap-2">
-                <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px] bg-current", s.color)} />
+                <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-none bg-current", s.color)} />
                 <span className="truncate">{s.label}</span>
               </span>
             );

@@ -52,7 +52,7 @@ export default function ProviderCategoryPicker({
               key={c.id}
               type="button"
               onClick={() => onToggle(c.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-none border px-3 py-1 text-xs font-medium transition-colors ${
                 selected.includes(c.id)
                   ? "border-primary bg-primary-soft text-primary"
                   : "border-slate-300 text-slate-600 hover:bg-slate-50"

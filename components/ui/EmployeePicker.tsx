@@ -187,7 +187,7 @@ export default function EmployeePicker({
               key={o.id}
               className={
                 multiple
-                  ? "flex animate-scale-in items-center gap-1 rounded-full bg-slate-100 py-1 pl-3 pr-1 text-sm text-slate-800"
+                  ? "flex animate-scale-in items-center gap-1 rounded-none bg-slate-100 py-1 pl-3 pr-1 text-sm text-slate-800"
                   : "flex animate-scale-in items-center gap-2 rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm text-slate-800"
               }
             >
@@ -201,7 +201,7 @@ export default function EmployeePicker({
                 ref={!multiple ? chipButtonRef : undefined}
                 onClick={() => remove(o.id)}
                 aria-label={`Quitar a ${employeeLabel(o)}`}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-slate-500 hover:bg-slate-100 hover:text-slate-700"
               >
                 <IconX className="h-4 w-4" />
               </button>

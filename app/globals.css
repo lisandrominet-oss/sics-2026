@@ -196,7 +196,7 @@ input[type="file"]::file-selector-button {
   margin-right: 0.75rem;
   padding: 0.4rem 0.9rem 0.4rem 2.15rem;
   border: 1px solid rgb(var(--slate-300));
-  border-radius: 0.5rem;
+  border-radius: 0;
   background-color: rgb(var(--surface));
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23556B82%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2015V4m0%200L8%208m4-4l4%204%27%2F%3E%3Cpath%20d%3D%27M4%2015v3a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-3%27%2F%3E%3C%2Fsvg%3E");
   background-repeat: no-repeat;

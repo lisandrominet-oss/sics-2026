@@ -174,7 +174,7 @@ export default function Modal({
           type="button"
           onClick={onClose}
           aria-label="Cerrar"
-          className="absolute right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70"
+          className="absolute right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-none bg-black/50 text-white hover:bg-black/70"
         >
           <IconX />
         </button>

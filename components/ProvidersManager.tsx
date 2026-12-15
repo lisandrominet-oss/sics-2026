@@ -92,7 +92,7 @@ export default function ProvidersManager({
           <button
             type="button"
             onClick={() => setActiveCategoryId(null)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
+            className={`rounded-none border px-3 py-1.5 text-xs font-medium ${
               activeCategoryId === null
                 ? "border-primary bg-primary-soft text-primary"
                 : "border-slate-300 text-slate-600 hover:bg-slate-50"
@@ -107,7 +107,7 @@ export default function ProvidersManager({
                 key={c.id}
                 type="button"
                 onClick={() => setActiveCategoryId(c.id)}
-                className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
+                className={`rounded-none border px-3 py-1.5 text-xs font-medium ${
                   activeCategoryId === c.id
                     ? "border-primary bg-primary-soft text-primary"
                     : "border-slate-300 text-slate-600 hover:bg-slate-50"

@@ -18,8 +18,9 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      // Radios Fiori: md 4 (detalles), lg 8 (botones, campos, insignias), xl 12 (tarjetas y paneles), 2xl 16 (hojas en celular).
-      borderRadius: { md: "4px", lg: "8px", xl: "12px", "2xl": "16px" },
+      // Esquinas rectas: todos los radios valen 0 (cajas, botones, campos, insignias, menús, avisos).
+      // Solo `rounded-full` redondea, y únicamente círculos: avatares, puntitos, íconos en círculo, barritas de avance.
+      borderRadius: { none: "0", sm: "0", DEFAULT: "0", md: "0", lg: "0", xl: "0", "2xl": "0", "3xl": "0" },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
