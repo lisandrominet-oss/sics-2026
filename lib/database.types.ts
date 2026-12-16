@@ -2155,6 +2155,78 @@ export type Database = {
           },
         ]
       }
+      sic_message_reads: {
+        Row: {
+          last_read_at: string
+          profile_id: string
+          sic_id: string
+        }
+        Insert: {
+          last_read_at?: string
+          profile_id: string
+          sic_id: string
+        }
+        Update: {
+          last_read_at?: string
+          profile_id?: string
+          sic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sic_message_reads_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sic_message_reads_sic_id_fkey"
+            columns: ["sic_id"]
+            isOneToOne: false
+            referencedRelation: "sics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sic_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          sic_id: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          sic_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          sic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sic_messages_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sic_messages_sic_id_fkey"
+            columns: ["sic_id"]
+            isOneToOne: false
+            referencedRelation: "sics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sic_order_finance: {
         Row: {
           amount: number | null
@@ -2667,6 +2739,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      can_read_sic: { Args: { p_sic_id: string }; Returns: boolean }
       can_read_sic_file: {
         Args: { p_file_type: string; p_sic_id: string }
         Returns: boolean
@@ -3075,6 +3148,26 @@ export type Database = {
         Args: { p_contract_id: string; p_period_start: string }
         Returns: number
       }
+      get_message_notifications: {
+        Args: { p_limit?: number }
+        Returns: {
+          code: string
+          id: string
+          last_message_at: string
+          status: Database["public"]["Enums"]["sic_status"]
+          subject: string
+        }[]
+      }
+      get_sic_messages: {
+        Args: { p_sic_id: string }
+        Returns: {
+          author_id: string
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+        }[]
+      }
       get_pending_notifications: {
         Args: { p_limit?: number }
         Returns: {
@@ -3237,6 +3330,11 @@ export type Database = {
       log_employee_export: {
         Args: { p_count: number }
         Returns: undefined
+      }
+      mark_sic_messages_read: { Args: { p_sic_id: string }; Returns: undefined }
+      post_sic_message: {
+        Args: { p_body: string; p_sic_id: string }
+        Returns: string
       }
       module_default: {
         Args: {

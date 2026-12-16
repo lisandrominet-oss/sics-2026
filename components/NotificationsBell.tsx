@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { STATUS_LABELS } from "@/lib/constants";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { IconBell, IconCheck } from "@/components/icons";
+import { SIC_MESSAGES_READ_EVENT } from "@/lib/sicChat";
 import type { Database } from "@/lib/database.types";
 
 type Notification = {
@@ -14,8 +15,28 @@ type Notification = {
   code: string;
   subject: string;
   status: Database["public"]["Enums"]["sic_status"];
-  updated_at: string;
+  /** La SIC espera una acción tuya (get_pending_notifications). */
+  pending: boolean;
+  /** Hay consultas nuevas de otros en el chat de la SIC (get_message_notifications). */
+  message: boolean;
+  /** Para ordenar: lo más reciente arriba. */
+  at: string;
 };
+
+// Une las dos listas en una fila por SIC.
+function merge(
+  pending: { id: string; code: string; subject: string; status: Notification["status"]; updated_at: string }[],
+  messages: { id: string; code: string; subject: string; status: Notification["status"]; last_message_at: string }[]
+): Notification[] {
+  const byId = new Map<string, Notification>();
+  for (const p of pending) byId.set(p.id, { ...p, pending: true, message: false, at: p.updated_at });
+  for (const m of messages) {
+    const prev = byId.get(m.id);
+    if (prev) byId.set(m.id, { ...prev, message: true, at: Date.parse(prev.at) > Date.parse(m.last_message_at) ? prev.at : m.last_message_at });
+    else byId.set(m.id, { id: m.id, code: m.code, subject: m.subject, status: m.status, pending: false, message: true, at: m.last_message_at });
+  }
+  return Array.from(byId.values()).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
 
 // `sidebar`: fila con texto (sin uso desde el rediseño B). `bar`: solo el ícono, en la barra superior (celular y escritorio).
 export default function NotificationsBell({
@@ -36,20 +57,40 @@ export default function NotificationsBell({
   // El menú ya no se remonta al navegar: el panel se cierra solo al cambiar de ruta.
   useEffect(() => setOpen(false), [pathname]);
 
+  // El chat de la SIC avisa cuando marca leídos sus mensajes: la fila pierde "Consulta nueva" (y se va si no quedaba
+  // otra cosa) y se vuelve a consultar. Cada carga lleva un número: si llega una respuesta de una carga anterior
+  // (por ejemplo, la que salió al navegar a la SIC, antes de marcar leído), se descarta y no revive el aviso.
   useEffect(() => {
     let cancelled = false;
+    let version = 0;
     function load() {
       if (!ref.current || ref.current.offsetParent === null) return;
-      createClient()
-        .rpc("get_pending_notifications", { p_limit: 20 })
-        .then(({ data }) => !cancelled && setItems(data ?? []));
+      const v = ++version;
+      const supabase = createClient();
+      Promise.all([
+        supabase.rpc("get_pending_notifications", { p_limit: 20 }),
+        supabase.rpc("get_message_notifications", { p_limit: 20 }),
+      ]).then(([pending, messages]) => {
+        if (!cancelled && v === version) setItems(merge(pending.data ?? [], messages.data ?? []));
+      });
+    }
+    function onRead(e: Event) {
+      const sicId = (e as CustomEvent<string>).detail;
+      setItems((prev) =>
+        prev
+          ? prev.flatMap((it) => (it.id !== sicId ? [it] : it.pending ? [{ ...it, message: false }] : []))
+          : prev
+      );
+      load();
     }
     load();
     const mq = window.matchMedia("(min-width: 1024px)");
     mq.addEventListener("change", load);
+    window.addEventListener(SIC_MESSAGES_READ_EVENT, onRead);
     return () => {
       cancelled = true;
       mq.removeEventListener("change", load);
+      window.removeEventListener(SIC_MESSAGES_READ_EVENT, onRead);
     };
   }, [pathname]);
 
@@ -68,12 +109,15 @@ export default function NotificationsBell({
     };
   }, []);
 
-  async function dismiss(sicId: string) {
-    setItems((prev) => (prev ? prev.filter((it) => it.id !== sicId) : prev));
+  async function dismiss(item: Notification) {
+    setItems((prev) => (prev ? prev.filter((it) => it.id !== item.id) : prev));
     const supabase = createClient();
-    await supabase
-      .from("notification_reads")
-      .upsert({ profile_id: userId, sic_id: sicId, read_at: new Date().toISOString() });
+    await Promise.all([
+      item.pending
+        ? supabase.from("notification_reads").upsert({ profile_id: userId, sic_id: item.id, read_at: new Date().toISOString() })
+        : null,
+      item.message ? supabase.rpc("mark_sic_messages_read", { p_sic_id: item.id }) : null,
+    ]);
   }
 
   const count = items?.length ?? 0;
@@ -120,7 +164,7 @@ export default function NotificationsBell({
         >
           <div className="border-b border-slate-100 px-4 py-3">
             <p className="text-sm font-semibold text-slate-900">Notificaciones</p>
-            <p className="text-xs text-slate-400">SICs que requieren tu acción</p>
+            <p className="text-xs text-slate-400">SICs que requieren tu atención</p>
           </div>
           <div className="max-h-80 overflow-y-auto">
             {items === null && (
@@ -147,13 +191,15 @@ export default function NotificationsBell({
                 key={item.id}
                 href={`/sic/${item.id}`}
                 prefetch={false}
-                onClick={() => dismiss(item.id)}
+                onClick={() => dismiss(item)}
                 className="block border-b border-slate-50 px-4 py-3 transition-colors last:border-0 hover:bg-slate-50"
               >
                 <p className="text-sm font-semibold text-slate-900">{item.code}</p>
                 <p className="truncate text-xs text-slate-500">{item.subject}</p>
                 <p className="mt-1 text-xs font-medium text-slate-600">
-                  {STATUS_LABELS[item.status]}
+                  {item.pending ? STATUS_LABELS[item.status] : null}
+                  {item.pending && item.message ? " · " : null}
+                  {item.message ? <span className="text-primary">Consulta nueva</span> : null}
                 </p>
               </Link>
             ))}

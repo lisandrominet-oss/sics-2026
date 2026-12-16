@@ -281,9 +281,10 @@ def render_bottom():
       "El historial no lo edita ni lo borra nadie (ni admin); borrar un remito o factura queda anotado.",
       "Servicio: Compras lo marca al emitir y lo recibe. Una OC por proveedor y modalidad.",
       "Certificados de calidad: Compras los sube al llegar. Ítem de obra: opcional, no cambia el circuito.",
+      "Consultas: chat en cada SIC para quien la ve; avisa en la campana y queda como registro.",
     ]
     for i, r in enumerate(rules):
-        o.append(f'<text x="{ax+24}" y="{y+118+i*25}" font-size="17" fill="#46525E">• {esc(r)}</text>')
+        o.append(f'<text x="{ax+24}" y="{y+118+i*23}" font-size="17" fill="#46525E">• {esc(r)}</text>')
     return "".join(o)
 
 def build_svg():

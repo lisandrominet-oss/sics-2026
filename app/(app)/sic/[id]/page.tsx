@@ -11,6 +11,7 @@ import ExportSicButton from "@/components/ExportSicButton";
 import { IconFileText, IconReceipt } from "@/components/icons";
 import Avance from "@/components/ui/Avance";
 import SicHistorial, { type HistorialEvento } from "@/components/SicHistorial";
+import SicChat from "@/components/SicChat";
 import {
   CAN_SEE_AMOUNTS,
   FILE_TYPE_LABELS,
@@ -21,6 +22,7 @@ import {
   formatAmount,
   formatSqlDate,
   type SicFileType,
+  type SicStatus,
 } from "@/lib/constants";
 import type { SicExportRow } from "@/lib/exportSics";
 import Badge from "@/components/ui/Badge";
@@ -47,6 +49,9 @@ const ORDER_STATUS: Record<SicOrder["status"], { label: string; tone: "neutral" 
   anulada: { label: "Anulada", tone: "muted" },
 };
 export const revalidate = 0;
+
+// SIC terminada: las consultas quedan como registro (la base rechaza mensajes nuevos con la misma lista).
+const CHAT_CLOSED_STATUSES: SicStatus[] = ["cerrada", "anulada", "rechazada_jefe", "rechazada_compras", "rechazada_gerencia"];
 
 // La unidad no tiene columna propia en `sic_items`: al importar se guarda al principio de las especificaciones
 // ("Unidad: kg" o "Unidad: kg · resto", ver lib/importItems.ts). Acá se separa para mostrarla en su columna.
@@ -89,6 +94,8 @@ export default async function SicDetailPage({
     { data: orderProviders },
     { data: thresholdSetting },
     { data: canManageObras },
+    { data: messages },
+    { data: messagesRead },
   ] = await Promise.all([
     supabase
       .from("sics")
@@ -119,6 +126,9 @@ export default async function SicDetailPage({
     // Tope de Gerencia: solo Compras, Gerencia y admin lo leen (aviso "Pasa a Gerencia" al adjudicar).
     supabase.from("app_settings").select("value").eq("key", "gerencia_approval_threshold_ars").maybeSingle(),
     mayManageObras ? supabase.rpc("can_manage_obras") : Promise.resolve({ data: null }),
+    // Consultas (chat): la función trae el nombre del autor, que el operativo no puede leer de profiles.
+    supabase.rpc("get_sic_messages", { p_sic_id: params.id }),
+    supabase.from("sic_message_reads").select("last_read_at").eq("sic_id", params.id).eq("profile_id", profile.id).maybeSingle(),
   ]);
 
   if (sicError) throw new Error(sicError.message);
@@ -723,6 +733,14 @@ export default async function SicDetailPage({
         </div>
 
         <div className={cn("space-y-4", !stacked && "lg:col-start-2 lg:row-start-2")}>
+          <SicChat
+            key={sic.id}
+            sicId={sic.id}
+            currentUserId={profile.id}
+            initialMessages={messages ?? []}
+            lastReadAt={messagesRead?.last_read_at ?? null}
+            readOnly={CHAT_CLOSED_STATUSES.includes(sic.status)}
+          />
           <SicHistorial eventos={historial} />
         </div>
       </div>
