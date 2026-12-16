@@ -80,6 +80,19 @@ export function IconChevronDown({ className = "h-4 w-4" }: { className?: string 
   );
 }
 
+// Globito de conversación (chat en vivo de la SIC).
+export function IconChat({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={className}>
+      <path
+        d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4 3.5v-3.5h-.5a2 2 0 0 1-2-2v-8Z"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 9.5h7M8.5 12.5h4.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function IconBell({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={className}>

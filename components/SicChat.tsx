@@ -11,6 +11,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Avatar from "@/components/ui/Avatar";
 import EmptyState from "@/components/ui/EmptyState";
+import { IconChat } from "@/components/icons";
 
 export type SicMensaje = {
   id: string;
@@ -25,7 +26,7 @@ const MAX = 2000;
 const VISIBLES = 6;
 
 /**
- * Consultas de la SIC: chat entre todos los que pueden abrirla (la base decide quién: misma regla que el recorrido).
+ * Chat en vivo de la SIC: chat entre todos los que pueden abrirla (la base decide quién: misma regla que el recorrido).
  * Los mensajes no se editan ni se borran. Llegan en vivo por Supabase Realtime; con la SIC terminada queda solo lectura.
  */
 export default function SicChat({
@@ -102,7 +103,7 @@ export default function SicChat({
     setEnviando(false);
     if (error) {
       setTexto((actual) => (actual ? `${body}\n${actual}` : body));
-      notify.error("No se pudo enviar la consulta", error.message);
+      notify.error("No se pudo enviar el mensaje", error.message);
       return;
     }
     recargar();
@@ -125,7 +126,8 @@ export default function SicChat({
     <Card padding="none" className="text-sm">
       <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          Consultas
+          <IconChat className="h-4 w-4 text-primary" />
+          Chat en vivo
           {nuevos > 0 && (
             <span className={cn(numClass, "rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-on-primary")}>
               {nuevos} {nuevos === 1 ? "nueva" : "nuevas"}
@@ -145,11 +147,7 @@ export default function SicChat({
 
       {mensajes.length === 0 ? (
         <div className="px-5 pb-3">
-          <EmptyState
-            size="sm"
-            title="Sin consultas todavía"
-            description={readOnly ? undefined : "Preguntá acá lo que necesites sobre esta compra: queda registrado en la SIC."}
-          />
+          <EmptyState size="sm" title="Sin mensajes todavía" />
         </div>
       ) : (
         <ol className="space-y-3 px-5 pb-3" aria-live="polite">
@@ -192,7 +190,7 @@ export default function SicChat({
       ) : (
         <form onSubmit={enviar} className="border-t border-slate-200 px-5 py-3">
           <label htmlFor={`consulta-${sicId}`} className="sr-only">
-            Escribir una consulta
+            Escribir un mensaje
           </label>
           <textarea
             id={`consulta-${sicId}`}
@@ -201,14 +199,11 @@ export default function SicChat({
             onKeyDown={onKeyDown}
             rows={2}
             maxLength={MAX}
-            placeholder="Escribí una consulta…"
+            placeholder="Escribí un mensaje…"
             className={cn(inputClass, "mt-0 resize-y")}
           />
-          <div className="mt-2 flex items-start justify-between gap-3">
-            <p className="text-xs text-slate-500">
-              Lo leen todos los que ven esta SIC. No escribas montos.
-              {largo > MAX - 200 && <span className={cn(numClass, "ml-1")}>{largo}/{MAX}</span>}
-            </p>
+          <div className="mt-2 flex items-center justify-end gap-3">
+            {largo > MAX - 200 && <span className={cn(numClass, "text-xs text-slate-500")}>{largo}/{MAX}</span>}
             <Button type="submit" loading={enviando} disabled={largo === 0}>
               Enviar
             </Button>
