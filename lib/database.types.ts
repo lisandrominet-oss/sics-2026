@@ -2938,6 +2938,46 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      compras_edit_sic_items: {
+        Args: {
+          p_items: Json
+          p_note: string
+          p_sic_id: string
+        }
+        Returns: {
+          code: string
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          department: string | null
+          description: string | null
+          estimated_amount: number | null
+          final_amount: number | null
+          id: string
+          is_service: boolean
+          needed_by_date: string | null
+          on_behalf_of: string | null
+          parent_sic_id: string | null
+          pending_order_step: string | null
+          plant_id: string
+          po_number: string | null
+          project_id: string | null
+          project_node_id: string | null
+          provider_id: string | null
+          purchase_type: string
+          requester_id: string
+          sequence: number
+          status: Database["public"]["Enums"]["sic_status"]
+          subject: string
+          updated_at: string
+          year: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sics"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       compras_review_sic: {
         Args: {
           p_decision: Database["public"]["Enums"]["compras_decision"]

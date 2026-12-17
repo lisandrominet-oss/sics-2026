@@ -18,7 +18,7 @@ ROWS = [
   "Compras", "Aceptar (pasa a cotización), pedir corrección o rechazar, con comentario. También puede adjudicar ahí mismo, sin pasar por cotización (mismo editor del paso 4).",
   "Aceptar: cotización. Adjudicar: sigue las reglas del paso 4. Corrección: vuelve al operativo, que reenvía al jefe (si la emitió un jefe, vuelve a Compras). Rechazo: si fue un error, Compras lo reabre con motivo (vuelve a Enviada). Compras también puede revisar artículo por artículo, con la misma regla: los observados pasan a una SIC nueva y los rechazados no se compran."),
  ("4", "Adjudicación", "En cotización (o Enviada) → Pendiente de validación técnica · Pendiente Gerencia · Aprobada",
-  "Compras", "Adjudicación en un solo paso: una OC por proveedor, cada una con su modalidad (cotización, cuenta corriente o compra directa), sus artículos (se reparten en la tabla de artículos; un artículo en una sola OC) y su monto (obligatorio salvo en cuenta corriente, que lo carga después; proveedor opcional solo en compra directa). Una SIC puede mezclar modalidades. El total de la SIC es la suma de las OC con monto. Cotizaciones y comparación de precios: opcionales. Montos y cotizaciones los ven solo Compras, Gerencia, admin, el jefe del área y quien tenga el permiso «Ver todas las SIC» (solo lectura).",
+  "Compras", "Adjudicación en un solo paso: una OC por proveedor, cada una con su modalidad (cotización, cuenta corriente o compra directa), sus artículos (se reparten en la tabla de artículos; un artículo en una sola OC) y su monto (obligatorio salvo en cuenta corriente, que lo carga después; proveedor opcional solo en compra directa). Una SIC puede mezclar modalidades. El total de la SIC es la suma de las OC con monto. Cotizaciones y comparación de precios: opcionales. Antes de adjudicar, Compras puede corregir cantidad, descripción y especificaciones de los artículos, con motivo: queda en el historial (valor anterior y nuevo) y avisa a quien emitió y al jefe del área por el chat de la SIC (si ya adjudicó, primero rehace la adjudicación). Montos y cotizaciones los ven solo Compras, Gerencia, admin, el jefe del área y quien tenga el permiso «Ver todas las SIC» (solo lectura).",
   "La SIC toma el camino más exigente de sus OC: con alguna OC por cotización, validación técnica; si no, compra directa compara el total con el tope de Gerencia (USD: siempre Gerencia); todo cuenta corriente: aprobada."),
  ("5", "Validación técnica", "Pendiente de validación → Aprobada · Pendiente Gerencia · En cotización",
   "Quien emitió la SIC o un jefe de su área (y admin)", "Aprobar o pedir corrección, con comentario. Al operativo solicitante se le muestran la cotización y el monto solo en este paso.",
@@ -128,7 +128,7 @@ HTML = f"""<!doctype html>
 <div id="viewport">{svg}</div>
 <section class="resumen">
   <h2>Resumen paso a paso</h2>
-  <p class="lead">Qué estado tiene la SIC, quién actúa, qué se carga y a dónde va después. Versión del 8 de octubre de 2026.</p>
+  <p class="lead">Qué estado tiene la SIC, quién actúa, qué se carga y a dónde va después. Versión del 17 de diciembre de 2026.</p>
   <table>
     <thead><tr><th>#</th><th>Paso</th><th>Estado</th><th>Quién actúa</th><th>Qué se carga</th><th>A dónde va después</th></tr></thead>
     <tbody>{rows_html}</tbody>

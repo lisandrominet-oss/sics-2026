@@ -153,7 +153,7 @@ export default function SicActions({
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState(false);
   const [closeTried, setCloseTried] = useState(false);
-  const [dialog, setDialog] = useState<null | "faltante" | "anular">(null);
+  const [dialog, setDialog] = useState<null | "faltante" | "anular" | "corregir">(null);
   const confirm = useConfirm();
   const confirming = useRef(false);
   const comparisonInput = useRef<HTMLInputElement>(null);
@@ -331,6 +331,9 @@ export default function SicActions({
   const itemsRequiringCert = editData.items.filter((it) => it.requiresQualityCert);
   const canManageCerts = ["compras", "admin"].includes(role) && itemsRequiringCert.length > 0;
   const canRegisterShortfall = isCompras && !isService && (status === "aprobada" || status === "orden_emitida");
+  // Compras corrige cantidad, descripción y especificaciones antes de adjudicar (si ya adjudicó, primero la rehace).
+  const canCorrectItems =
+    isCompras && (status === "enviada" || status === "cotizando") && !orders.some((o) => o.status !== "anulada");
 
   // Adjudicación unificada (award_sic): las OC con su modalidad, proveedor, monto y artículos de la tabla.
   const submitAward = (payload: AwardPayload) =>
@@ -736,6 +739,9 @@ export default function SicActions({
           },
         ]
       : []),
+    ...(canCorrectItems
+      ? [{ label: "Corregir artículos", icon: <IconPencil />, onSelect: () => setDialog("corregir") }]
+      : []),
     ...(canRegisterShortfall
       ? [{ label: "Registrar faltante", icon: <IconPackage className="h-4 w-4" />, onSelect: () => setDialog("faltante") }]
       : []),
@@ -744,7 +750,9 @@ export default function SicActions({
       : []),
     ...(canCancel
       ? [
-          ...(canRegisterShortfall || canEditBeforeCompras || canAttachComparison ? [{ type: "separator" as const }] : []),
+          ...(canRegisterShortfall || canEditBeforeCompras || canAttachComparison || canCorrectItems
+            ? [{ type: "separator" as const }]
+            : []),
           { label: "Anular SIC", icon: <IconBan />, danger: true, onSelect: () => setDialog("anular") },
         ]
       : []),
@@ -858,6 +866,21 @@ export default function SicActions({
           }}
         />
       )}
+      {canCorrectItems && (
+        <CorrectItemsModal
+          // Si los artículos cambian (después de guardar o desde otra pestaña), arranca con los valores nuevos.
+          key={editData.items.map((it) => `${it.id}:${it.quantity}:${it.description}:${it.specs ?? ""}`).join("|")}
+          open={dialog === "corregir"}
+          onClose={() => setDialog(null)}
+          sicId={sicId}
+          items={editData.items}
+          onDone={() => {
+            setDialog(null);
+            notify.success("Artículos corregidos");
+            router.refresh();
+          }}
+        />
+      )}
       {canCancel && (
         <CancelSicModal
           open={dialog === "anular"}
@@ -923,6 +946,153 @@ function CancelSicModal({ open, onClose, sicId, onDone }: { open: boolean; onClo
         </Button>
         <Button variant="danger" onClick={handleCancel} loading={loading}>
           Anular SIC
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+// Compras corrige artículos sin devolver la SIC al emisor (antes de adjudicar).
+// Queda en el recorrido con el valor anterior y el nuevo, y avisa al emisor y al jefe por el chat de la SIC.
+type ItemFix = { description: string; specs: string; quantity: string };
+
+function CorrectItemsModal({
+  open,
+  onClose,
+  sicId,
+  items,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  sicId: string;
+  items: EditItem[];
+  onDone: () => void;
+}) {
+  const initial = () =>
+    Object.fromEntries(
+      items.map((it) => [it.id, { description: it.description, specs: it.specs ?? "", quantity: String(it.quantity) }])
+    ) as Record<string, ItemFix>;
+  const [draft, setDraft] = useState<Record<string, ItemFix>>(initial);
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const norm = (v: string) => v.trim().replace(/\s+/g, " ");
+  const isChanged = (it: EditItem) => {
+    const d = draft[it.id];
+    if (!d) return false;
+    return (
+      Number(d.quantity) !== it.quantity ||
+      norm(d.description) !== norm(it.description) ||
+      d.specs.trim() !== (it.specs ?? "").trim()
+    );
+  };
+  const changed = items.filter(isChanged);
+  const invalid = items.some((it) => {
+    const d = draft[it.id];
+    return !d || !(Number(d.quantity) > 0) || norm(d.description) === "";
+  });
+
+  function update(id: string, patch: Partial<ItemFix>) {
+    setDraft((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+  }
+
+  function close() {
+    if (loading) return;
+    setDraft(initial());
+    setReason("");
+    setTried(false);
+    onClose();
+  }
+
+  async function handleSubmit() {
+    setTried(true);
+    if (changed.length === 0 || invalid || !reason.trim()) return;
+    setLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("compras_edit_sic_items", {
+      p_sic_id: sicId,
+      p_items: changed.map((it) => ({
+        id: it.id,
+        quantity: Number(draft[it.id].quantity),
+        description: norm(draft[it.id].description),
+        specs: draft[it.id].specs.trim() || null,
+      })),
+      p_note: reason.trim(),
+    });
+    setLoading(false);
+    if (error) {
+      notify.error("No se pudo completar la acción", error.message);
+      return;
+    }
+    setReason("");
+    setTried(false);
+    onDone();
+  }
+
+  return (
+    <Modal open={open} onClose={close} title="Corregir artículos" className="sm:max-w-xl">
+      <ol className="mt-4 divide-y divide-slate-100 border-y border-slate-200">
+        {items.map((it, i) => {
+          const d = draft[it.id] ?? { description: it.description, specs: it.specs ?? "", quantity: String(it.quantity) };
+          const qtyBad = !(Number(d.quantity) > 0);
+          const descBad = norm(d.description) === "";
+          const qtyChanged = !qtyBad && Number(d.quantity) !== it.quantity;
+          return (
+            <li key={it.id} className={cn("flex gap-3 px-2 py-3", isChanged(it) && "bg-primary-soft")}>
+              <span className={`${numClass} w-5 shrink-0 pt-2 text-right text-xs text-slate-500`}>{i + 1}</span>
+              <div className="min-w-0 flex-1 space-y-2">
+                <input
+                  value={d.description}
+                  onChange={(e) => update(it.id, { description: e.target.value })}
+                  aria-label={`Descripción del artículo ${i + 1}`}
+                  className={cn(inputClass, "mt-0", descBad && "border-red-400")}
+                />
+                <input
+                  value={d.specs}
+                  onChange={(e) => update(it.id, { specs: e.target.value })}
+                  placeholder="Especificaciones"
+                  aria-label={`Especificaciones del artículo ${i + 1}`}
+                  className={cn(inputClass, "mt-0")}
+                />
+              </div>
+              <div className="shrink-0 text-right">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  value={d.quantity}
+                  onChange={(e) => update(it.id, { quantity: e.target.value })}
+                  aria-label={`Cantidad del artículo ${i + 1}`}
+                  className={cn(qtyInputClass, "sm:min-h-9", qtyBad && "border-red-400 text-red-700")}
+                />
+                {qtyChanged && <p className={`${numClass} mt-1 text-xs text-slate-500 line-through`}>{it.quantity}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {invalid && <p className="mt-1 text-xs text-red-600">Cada artículo necesita descripción y una cantidad mayor a 0</p>}
+      {tried && !invalid && changed.length === 0 && <p className="mt-1 text-xs text-red-600">No hay cambios</p>}
+
+      <textarea
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder="Motivo *"
+        aria-label="Motivo de la corrección"
+        rows={2}
+        className={cn("mt-4 w-full border px-3 py-2 text-sm", tried && !reason.trim() ? "border-red-400" : "border-slate-300")}
+      />
+      {tried && !reason.trim() && <p className="mt-1 text-xs text-red-600">Falta el motivo</p>}
+
+      <div className="mt-6 flex justify-end gap-2">
+        <Button variant="ghost" onClick={close} disabled={loading}>
+          Volver
+        </Button>
+        <Button onClick={handleSubmit} loading={loading} disabled={changed.length === 0}>
+          Guardar corrección
         </Button>
       </div>
     </Modal>
